@@ -7,6 +7,8 @@ import type { UnitRecord } from '../types/tracker'
 import {
   buildEbbinghausCurveData,
   formatDateTimeCompact,
+  formatRetentionPercent,
+  getNextRevisionDisplay,
   getUnitRetentionMetrics,
   RETENTION_CRITICAL_THRESHOLD,
   type CurvePoint,
@@ -69,6 +71,10 @@ export function UnitCurveModal({
 
   const metrics = useMemo(
     () => (unit ? getUnitRetentionMetrics(unit, nowMs) : null),
+    [unit, nowMs],
+  )
+  const nextDisplay = useMemo(
+    () => (unit ? getNextRevisionDisplay(unit, nowMs) : null),
     [unit, nowMs],
   )
   const curve = useMemo(
@@ -181,7 +187,7 @@ export function UnitCurveModal({
                       className="mt-0.5 font-numeric text-xl font-bold tabular-nums"
                       style={{ color: tierColor }}
                     >
-                      {Math.round(metrics.retentionPercent)}%
+                      {formatRetentionPercent(metrics.retentionPercent, unit.studied)}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-line bg-surface-subtle/55 p-3">
@@ -210,9 +216,7 @@ export function UnitCurveModal({
                       Crosses 60%
                     </span>
                     <p className="mt-1 text-xs font-bold text-ink tabular-nums">
-                      {curve.projected60Ms
-                        ? formatDateTimeCompact(curve.projected60Ms)
-                        : '—'}
+                      {nextDisplay?.projectedLabel ?? '—'}
                     </p>
                   </div>
                 </div>

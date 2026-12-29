@@ -49,7 +49,7 @@ export function Header({ activeRoute, onNavigate, onOpenSearch }: HeaderProps) {
           type="button"
           onClick={() => onNavigate('/')}
           aria-label="T TO DO — Home"
-          className="btn-press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl pr-0.5 text-left sm:pr-1.5"
+          className="btn-press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl pr-0.5 text-left focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:pr-1.5"
         >
           <BrandMark />
           <span className="hidden font-display text-sm font-bold tracking-tight text-ink sm:inline sm:text-base">
@@ -73,7 +73,7 @@ export function Header({ activeRoute, onNavigate, onOpenSearch }: HeaderProps) {
                   onClick={() => onNavigate(item.path)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative inline-flex min-h-[44px] items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-colors sm:px-3.5 sm:text-sm',
+                    'relative inline-flex min-h-[44px] items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:px-3.5 sm:text-sm',
                     isActive ? 'text-[var(--ink-inverse)]' : 'text-ink-muted hover:text-ink',
                   )}
                 >
@@ -101,7 +101,7 @@ export function Header({ activeRoute, onNavigate, onOpenSearch }: HeaderProps) {
               onClick={onOpenSearch}
               aria-label="Open command palette (Ctrl+K)"
               title="Search (Ctrl+K)"
-              className="btn-press inline-flex size-[44px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-subtle/75 text-ink hover:border-line-strong"
+              className="btn-press inline-flex size-[44px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-subtle/75 text-ink hover:border-line-strong focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent"
             >
               <Search className="size-[17px]" aria-hidden="true" />
             </button>
@@ -126,7 +126,7 @@ export function Header({ activeRoute, onNavigate, onOpenSearch }: HeaderProps) {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="btn-press relative inline-flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface-subtle/75 text-ink hover:border-line-strong"
+            className="btn-press relative inline-flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface-subtle/75 text-ink hover:border-line-strong focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent"
           >
             <AnimatePresence mode="wait" initial={false}>
               {theme === 'dark' ? (

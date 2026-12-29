@@ -4,7 +4,10 @@ import { migratePersistedData } from '../lib/schema'
 import {
   buildEbbinghausCurveData,
   computeEbbinghausRetention,
+  formatDateTimeCompact,
+  formatRetentionPercent,
   getLiveAlertQueue,
+  getNextRevisionDisplay,
   getReadinessForecast,
   getStabilityDays,
   getStudyHeatmapData,
@@ -145,5 +148,37 @@ describe('Ebbinghaus forgetting curve engine', () => {
     const heatmap = getStudyHeatmapData(migrated.value.subjects, '2026-12-29', 12)
     expect(heatmap.days).toHaveLength(84)
     expect(heatmap.longestStreak).toBeGreaterThanOrEqual(1)
+  })
+
+  it('never marks unstarted or dateless units as overdue and syncs Next revision with Crosses 60%', () => {
+    const now = Date.UTC(2026, 11, 29, 12, 0, 0)
+    const dateless = makeUnit({ studied: true, lastTouched: null, revisionLog: [] })
+    const mDateless = getUnitRetentionMetrics(dateless, now)
+    expect(mDateless.tier).toBe('not-started')
+    expect(mDateless.overdueMs).toBe(0)
+    expect(mDateless.lastTimestampMs).toBeNull()
+
+    expect(formatRetentionPercent(0, false)).toBe('0%')
+    expect(formatRetentionPercent(0.02, true)).toBe('< 1%')
+    expect(formatRetentionPercent(62.4, true)).toBe('62%')
+
+    const active = makeUnit({
+      studied: true,
+      r1: true,
+      lastTouched: '2026-12-29',
+      revisionLog: [
+        { stage: 'studied', timestamp: now - 2 * MS_PER_DAY },
+        { stage: 'r1', timestamp: now },
+      ],
+    })
+    const m = getUnitRetentionMetrics(active, now)
+    const display = getNextRevisionDisplay(active, now)
+    expect(display.projectedLabel).toBe(formatDateTimeCompact(m.projected60Ms!))
+    expect(display.label).toBe(display.projectedLabel)
+
+    const seed = createInitialSeedData('light')
+    seed.subjects[0].units[0] = dateless
+    const q = getLiveAlertQueue(seed.subjects, seed.firstExamDate, now, '2026-12-29')
+    expect(q.items.some((i) => i.subjectId === seed.subjects[0].id && i.unitId === dateless.id)).toBe(false)
   })
 })

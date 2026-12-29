@@ -11,11 +11,13 @@ import {
   getSubjectProgress,
   isSubjectExamUrgent,
 } from '../lib/metrics'
-import { getSubjectRevisionSchedule } from '../lib/revision-schedule'
 import { getSubjectAccent } from '../lib/subject-colors'
 import { playCelebrateChord } from '../lib/sound'
 import { getTodayQueue, type TodayQueueItem } from '../lib/today-queue'
-import { getReadinessForecast } from '../utils/forgettingCurve'
+import {
+  getReadinessForecast,
+  getSubjectNextRevisionLabel,
+} from '../utils/forgettingCurve'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
   BACKUP_REMINDER_DAYS,
@@ -42,21 +44,21 @@ interface HomeViewProps {
 
 function SubjectPictureCard({
   subject,
-  firstExamDate,
   today,
+  nowMs,
   theme,
   onSelect,
 }: {
   subject: SubjectRecord
-  firstExamDate: string
   today: string
+  nowMs: number
   theme: ThemeMode
   onSelect: () => void
 }) {
   const prefersReducedMotion = useReducedMotion()
   const progress = getSubjectProgress(subject)
   const accent = getSubjectAccent(subject.id, theme)
-  const schedule = getSubjectRevisionSchedule(subject, today, firstExamDate)
+  const nextInfo = getSubjectNextRevisionLabel(subject, nowMs)
   const daysUntil = getSubjectDaysUntilExam(subject, today)
   const isUrgent = isSubjectExamUrgent(subject, today)
 
@@ -148,12 +150,14 @@ function SubjectPictureCard({
               <strong
                 className={cn(
                   'font-semibold',
-                  schedule.nextRevisionLabel === 'Done'
+                  nextInfo.isDone
                     ? 'badge-done-text text-[#126038]'
-                    : 'text-ink',
+                    : nextInfo.isOverdue
+                      ? 'text-[var(--exam-urgent)]'
+                      : 'text-ink',
                 )}
               >
-                {schedule.nextRevisionLabel}
+                {nextInfo.label}
               </strong>
             </span>
           </div>
@@ -504,8 +508,8 @@ export function HomeView({
                   <SubjectPictureCard
                     key={subject.id}
                     subject={subject}
-                    firstExamDate={firstExamDate}
                     today={today}
+                    nowMs={nowMs}
                     theme={theme}
                     onSelect={() => onOpenSubject(subject.id)}
                   />

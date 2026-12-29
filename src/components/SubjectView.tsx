@@ -20,7 +20,11 @@ import {
   type TickColumn,
   type UnitRecord,
 } from '../types/tracker'
-import { getUnitRetentionMetrics } from '../utils/forgettingCurve'
+import {
+  formatRetentionPercent,
+  getNextRevisionDisplay,
+  getUnitRetentionMetrics,
+} from '../utils/forgettingCurve'
 import { ConfettiBurst } from './ConfettiBurst'
 import { DateInputDMY } from './DateInputDMY'
 import { StatusBadge } from './StatusBadge'
@@ -703,9 +707,10 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       <td className="px-3 py-2 align-middle">
                         {(() => {
                           const m = getUnitRetentionMetrics(unit, nowMs)
-                          const retLabel = unit.studied
-                            ? `${Math.round(m.retentionPercent)}%`
-                            : '0%'
+                          const retLabel = formatRetentionPercent(
+                            m.retentionPercent,
+                            unit.studied,
+                          )
                           return (
                             <button
                               type="button"
@@ -732,15 +737,22 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       </td>
 
                       <td className="px-3 py-2 align-middle text-sm font-medium tabular-nums">
-                        <span
-                          className={cn(
-                            schedule.isDone
-                              ? 'badge-done-text font-semibold text-[#126038]'
-                              : 'text-ink',
-                          )}
-                        >
-                          {schedule.nextRevisionLabel}
-                        </span>
+                        {(() => {
+                          const next = getNextRevisionDisplay(unit, nowMs)
+                          return (
+                            <span
+                              className={cn(
+                                next.isDone
+                                  ? 'badge-done-text font-semibold text-[#126038]'
+                                  : next.isOverdue
+                                    ? 'font-semibold text-[var(--exam-urgent)]'
+                                    : 'text-ink',
+                              )}
+                            >
+                              {next.label}
+                            </span>
+                          )
+                        })()}
                       </td>
 
                       <td className="px-1 py-2 text-center align-middle">
@@ -814,24 +826,32 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       >
                         <Activity className="size-3" aria-hidden="true" />
                         <span>
-                          {unit.studied
-                            ? `${Math.round(getUnitRetentionMetrics(unit, nowMs).retentionPercent)}%`
-                            : '0%'}
+                          {formatRetentionPercent(
+                            getUnitRetentionMetrics(unit, nowMs).retentionPercent,
+                            unit.studied,
+                          )}
                         </span>
                       </button>
                     </div>
                     <span className="font-medium text-ink-muted tabular-nums">
                       Next revision:{' '}
-                      <strong
-                        className={cn(
-                          'font-semibold',
-                          schedule.isDone
-                            ? 'badge-done-text text-[#126038]'
-                            : 'text-ink',
-                        )}
-                      >
-                        {schedule.nextRevisionLabel}
-                      </strong>
+                      {(() => {
+                        const next = getNextRevisionDisplay(unit, nowMs)
+                        return (
+                          <strong
+                            className={cn(
+                              'font-semibold',
+                              next.isDone
+                                ? 'badge-done-text text-[#126038]'
+                                : next.isOverdue
+                                  ? 'text-[var(--exam-urgent)]'
+                                  : 'text-ink',
+                            )}
+                          >
+                            {next.label}
+                          </strong>
+                        )
+                      })()}
                     </span>
                   </div>
 

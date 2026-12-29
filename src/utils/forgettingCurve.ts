@@ -93,14 +93,13 @@ export function getStabilityDays(
   return hasPyqs ? base * PYQ_STABILITY_MULTIPLIER : base
 }
 
-/** Synthesizes ordered historical timestamps for migrated/legacy units. */
+/** Synthesizes ordered historical timestamps for migrated/legacy units with a real lastTouched date. */
 export function synthesizeRevisionLogForUnit(unit: UnitRecord): RevisionLogEntry[] {
   const completed = STAGE_ORDER.filter((s) => unit[s])
   if (completed.length === 0) return []
-  const anchorMs =
-    unit.lastTouched && isValidIsoDate(unit.lastTouched)
-      ? isoToLocalNoonMs(unit.lastTouched)
-      : Date.now()
+  // Strictly refuse to invent a fake fallback date when no real lastTouched exists.
+  if (!unit.lastTouched || !isValidIsoDate(unit.lastTouched)) return []
+  const anchorMs = isoToLocalNoonMs(unit.lastTouched)
   const count = completed.length
   return completed.map((stage, idx) => {
     const stepsBack = count - 1 - idx
@@ -123,8 +122,15 @@ export function getNormalizedRevisionLog(unit: UnitRecord): RevisionLogEntry[] {
       )
     : synthesizeRevisionLogForUnit(unit)
 
-  if (raw.length === 0) return synthesizeRevisionLogForUnit(unit)
+  if (raw.length === 0) return []
   return [...raw].sort((a, b) => a.timestamp - b.timestamp)
+}
+
+export function formatRetentionPercent(percent: number, isStudied: boolean): string {
+  if (!isStudied) return '0%'
+  if (!Number.isFinite(percent) || percent <= 0) return '< 1%'
+  const rounded = Math.round(percent)
+  return rounded === 0 ? '< 1%' : `${rounded}%`
 }
 
 export function formatRelativeSpan(ms: number): string {
@@ -180,7 +186,23 @@ export function getUnitRetentionMetrics(
   }
 
   const log = getNormalizedRevisionLog(unit)
-  const lastTimestampMs = log[log.length - 1]?.timestamp ?? nowMs
+  const lastTimestampMs = log[log.length - 1]?.timestamp ?? null
+  if (lastTimestampMs === null || !Number.isFinite(lastTimestampMs)) {
+    return {
+      retentionPercent: 0,
+      stabilityDays: 0,
+      baseStabilityDays: 0,
+      hasPyqBonus: unit.pyqs,
+      tier: 'not-started',
+      highestStage,
+      lastTimestampMs: null,
+      elapsedDays: 0,
+      daysUntil60: 0,
+      projected60Ms: null,
+      overdueMs: 0,
+      overdueLabel: 'No date recorded',
+    }
+  }
   const elapsedMs = Math.max(0, nowMs - lastTimestampMs)
   const elapsedDays = elapsedMs / MS_PER_DAY
   const baseStabilityDays = STAGE_STABILITY_DAYS[highestStage]
@@ -217,6 +239,89 @@ export function getUnitRetentionMetrics(
     projected60Ms,
     overdueMs,
     overdueLabel,
+  }
+}
+
+export interface NextRevisionDisplay {
+  label: string
+  projectedLabel: string
+  isOverdue: boolean
+  isDone: boolean
+}
+
+/**
+ * Single source of truth for both the Subject Detail table "Next revision"
+ * column and the Ebbinghaus Curve modal's "Crosses 60%" date/time.
+ */
+export function getNextRevisionDisplay(
+  unit: UnitRecord,
+  nowMs: number,
+): NextRevisionDisplay {
+  const m = getUnitRetentionMetrics(unit, nowMs)
+  if (!unit.studied || m.projected60Ms === null) {
+    return {
+      label: 'Not started',
+      projectedLabel: '—',
+      isOverdue: false,
+      isDone: false,
+    }
+  }
+  const projectedLabel = formatDateTimeCompact(m.projected60Ms)
+  if (unit.r5 && m.overdueMs <= 0) {
+    return {
+      label: 'Done',
+      projectedLabel,
+      isOverdue: false,
+      isDone: true,
+    }
+  }
+  if (m.overdueMs > 0) {
+    return {
+      label: `${projectedLabel} (overdue)`,
+      projectedLabel,
+      isOverdue: true,
+      isDone: false,
+    }
+  }
+  return {
+    label: projectedLabel,
+    projectedLabel,
+    isOverdue: false,
+    isDone: false,
+  }
+}
+
+export function getSubjectNextRevisionLabel(
+  subject: SubjectRecord,
+  nowMs: number,
+): { label: string; isDone: boolean; isOverdue: boolean } {
+  const studied = subject.units.filter((u) => u.studied)
+  if (studied.length === 0) {
+    return { label: 'Not started', isDone: false, isOverdue: false }
+  }
+  const entries = studied
+    .map((u) => ({ unit: u, m: getUnitRetentionMetrics(u, nowMs) }))
+    .filter((e) => e.m.projected60Ms !== null)
+
+  if (entries.length === 0) {
+    return { label: 'Not started', isDone: false, isOverdue: false }
+  }
+  const allCompleteSafe =
+    studied.length === subject.units.length &&
+    entries.every((e) => e.unit.r5 && e.m.overdueMs <= 0)
+  if (allCompleteSafe) {
+    return { label: 'Done', isDone: true, isOverdue: false }
+  }
+  const earliest = entries.reduce((a, b) =>
+    (a.m.projected60Ms ?? Infinity) < (b.m.projected60Ms ?? Infinity) ? a : b,
+  )
+  if (earliest.m.overdueMs > 0) {
+    return { label: 'Revise now', isDone: false, isOverdue: true }
+  }
+  return {
+    label: formatDateTimeCompact(earliest.m.projected60Ms!),
+    isDone: false,
+    isOverdue: false,
   }
 }
 
@@ -258,6 +363,8 @@ export function getLiveAlertQueue(
     for (const unit of subject.units) {
       if (!unit.studied) continue
       const metrics = getUnitRetentionMetrics(unit, nowMs)
+      // Exclude unstarted units or units without a real completed timestamp from decay alerts.
+      if (metrics.tier === 'not-started' || metrics.lastTimestampMs === null) continue
       if (metrics.tier === 'critical') criticalCount += 1
       else if (metrics.tier === 'due-soon') dueSoonCount += 1
       const urgencyScore = (100 - metrics.retentionPercent) * examWeight
