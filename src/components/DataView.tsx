@@ -1,0 +1,334 @@
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  RotateCcw,
+  Upload,
+} from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import { formatShortDate, formatTimeShort, getBackupStatus } from '../lib/dates'
+import {
+  createBackupPayload,
+  validateBackupJson,
+  type BackupSummary,
+} from '../lib/schema'
+import { useTrackerStore } from '../store/useTrackerStore'
+import {
+  BACKUP_REMINDER_DAYS,
+  SCHEMA_VERSION,
+  type PersistedData,
+} from '../types/tracker'
+import { ResetDialog } from './ResetDialog'
+
+interface DataViewProps {
+  today: string
+}
+
+export function DataView({ today }: DataViewProps) {
+  const firstExamDate = useTrackerStore((s) => s.firstExamDate)
+  const subjects = useTrackerStore((s) => s.subjects)
+  const theme = useTrackerStore((s) => s.theme)
+  const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
+  const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
+  const saveError = useTrackerStore((s) => s.saveError)
+  const setFirstExamDate = useTrackerStore((s) => s.setFirstExamDate)
+  const recordBackup = useTrackerStore((s) => s.recordBackup)
+  const replaceAllData = useTrackerStore((s) => s.replaceAllData)
+  const resetAllData = useTrackerStore((s) => s.resetAllData)
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const firstExamInputId = useId()
+
+  const [exportNotice, setExportNotice] = useState<string | null>(null)
+  const [importError, setImportError] = useState<string | null>(null)
+  const [importNotice, setImportNotice] = useState<string | null>(null)
+  const [pendingImport, setPendingImport] = useState<{
+    fileName: string
+    data: PersistedData
+    summary: BackupSummary
+  } | null>(null)
+  const [resetOpen, setResetOpen] = useState(false)
+  const [resetNotice, setResetNotice] = useState<string | null>(null)
+
+  const lastSavedLabel = formatTimeShort(lastSavedAt)
+  const backupStatus = getBackupStatus(lastBackupAt, today, BACKUP_REMINDER_DAYS)
+
+  const handleExport = () => {
+    const exportedIso = new Date().toISOString()
+    const payload = createBackupPayload({
+      firstExamDate,
+      subjects,
+      theme,
+      lastSavedAt,
+      lastBackupAt: exportedIso,
+    })
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `revision-tracker-backup-${today}.json`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    recordBackup()
+    setExportNotice(`Downloaded revision-tracker-backup-${today}.json`)
+    setResetNotice(null)
+  }
+
+  const handleFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setImportError(null)
+    setImportNotice(null)
+    setPendingImport(null)
+    setResetNotice(null)
+
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = validateBackupJson(text)
+      if (!result.ok) {
+        setImportError(result.error)
+      } else {
+        setPendingImport({
+          fileName: file.name,
+          data: result.value.data,
+          summary: result.value.summary,
+        })
+      }
+    } catch {
+      setImportError('Could not read the selected file.')
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const confirmImport = () => {
+    if (!pendingImport) return
+    replaceAllData(pendingImport.data)
+    setImportNotice(
+      `Restored ${pendingImport.summary.subjects} subjects and ${pendingImport.summary.totalTicks} ticks from ${pendingImport.fileName}.`,
+    )
+    setPendingImport(null)
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+      <header className="border-b border-line pb-6">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          Data &amp; Backup
+        </h1>
+        <p className="mt-1.5 text-sm text-ink-muted text-pretty">
+          Everything saves automatically to this browser with no account and no
+          server. Export a JSON copy before clearing browser data or switching
+          devices.
+        </p>
+      </header>
+
+      <div className="divide-y divide-line">
+        {/* Autosave status */}
+        <section className="py-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-ink">
+                Autosave status
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Every tick, rename, exam date, and preference saves immediately.
+                Schema version v{SCHEMA_VERSION}.
+              </p>
+            </div>
+            {saveError ? (
+              <span
+                role="alert"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink"
+              >
+                <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                Save failed — export a backup
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
+                <CheckCircle2 className="size-4 text-ink-muted" aria-hidden="true" />
+                {lastSavedLabel ? `Saved at ${lastSavedLabel}` : 'Saved locally'}
+              </span>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-ink-muted tabular-nums">
+            {backupStatus.label}
+            {backupStatus.needsReminder &&
+              ' — it has been a week since your last export. Consider saving a fresh copy.'}
+          </p>
+        </section>
+
+        {/* First exam date */}
+        <section className="py-6">
+          <label
+            htmlFor={firstExamInputId}
+            className="block font-display text-lg font-semibold text-ink"
+          >
+            Default first exam date
+          </label>
+          <p className="mt-1 text-sm text-ink-muted text-pretty">
+            Used for the Home countdown until you set individual subject exam
+            dates.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <input
+              id={firstExamInputId}
+              type="date"
+              value={firstExamDate}
+              onChange={(e) => {
+                if (e.target.value) setFirstExamDate(e.target.value)
+              }}
+              className="min-h-[44px] rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink tabular-nums"
+            />
+            <span className="text-sm text-ink-muted">
+              {formatShortDate(firstExamDate, true)}
+            </span>
+          </div>
+        </section>
+
+        {/* Export */}
+        <section className="py-6">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Export backup
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Saves all subjects, units, ticks, confidence levels, dates, and
+            settings as a versioned JSON file.
+          </p>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+          >
+            <Download className="size-4" aria-hidden="true" />
+            Export JSON backup
+          </button>
+          {exportNotice && (
+            <p className="mt-2.5 text-sm text-ink-muted" role="status">
+              {exportNotice}
+            </p>
+          )}
+        </section>
+
+        {/* Import */}
+        <section className="py-6">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Import backup
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Validates the JSON file strictly before replacing anything currently
+            saved.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="sr-only"
+            aria-label="Choose JSON backup file"
+          />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
+          >
+            <Upload className="size-4" aria-hidden="true" />
+            Choose backup file
+          </button>
+
+          {importError && (
+            <div
+              role="alert"
+              className="mt-3 rounded-lg border border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink"
+            >
+              <strong className="font-medium">Import rejected:</strong>{' '}
+              {importError} Your existing data was not changed.
+            </div>
+          )}
+
+          {pendingImport && (
+            <div className="mt-4 rounded-xl border border-line-strong bg-surface p-4">
+              <p className="font-display text-base font-semibold text-ink">
+                Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
+              </p>
+              <p className="mt-1 text-sm text-ink-muted tabular-nums">
+                {pendingImport.summary.subjects} subjects ·{' '}
+                {pendingImport.summary.units} units ·{' '}
+                {pendingImport.summary.studiedUnits} studied ·{' '}
+                {pendingImport.summary.totalTicks} total ticks · schema v
+                {pendingImport.summary.schemaVersion}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={confirmImport}
+                  className="min-h-[44px] rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+                >
+                  Replace current data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingImport(null)}
+                  className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {importNotice && (
+            <p className="mt-2.5 text-sm font-medium text-ink" role="status">
+              {importNotice}
+            </p>
+          )}
+        </section>
+
+        {/* Reset all */}
+        <section className="py-6">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Reset all
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted text-pretty">
+            Clears every tick, date, confidence rating, and custom unit back to
+            0% across the 10 subjects. Requires typing{' '}
+            <span className="font-mono font-medium text-ink">RESET</span>.
+          </p>
+          <button
+            type="button"
+            onClick={() => setResetOpen(true)}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-ink px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+            Reset all data
+          </button>
+          {resetNotice && (
+            <p className="mt-2.5 text-sm text-ink-muted" role="status">
+              {resetNotice}
+            </p>
+          )}
+        </section>
+      </div>
+
+      <ResetDialog
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        onConfirm={() => {
+          resetAllData()
+          setImportNotice(null)
+          setPendingImport(null)
+          setResetNotice('All progress has been reset to 0%.')
+        }}
+      />
+    </div>
+  )
+}

@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-track: var(--track);
+  --color-ring-r1: #9CC3F7;
+  --color-ring-r2: #5B9BEF;
+  --color-ring-r3: #2F6FD6;
+  --color-ring-r4: #5A4BD1;
+  --color-ring-r5: #8B2FD0;
+  --color-exam-urgent: var(--status-urgent);
+  --color-status-overdue: var(--status-overdue);
+  --color-status-ontrack: var(--status-ontrack);
+  --color-fire-frame: var(--fire-frame);
+  --color-fire-text: var(--fire-text);
+}
+
+:root,
+[data-theme="light"] {
+  --paper: #F5F8FC;
+  --surface: #FFFFFF;
+  --surface-subtle: #EAF0F8;
+  --ink: #14213D;
+  --ink-muted: #425372;
+  --ink-disc: #14213D;
+  --ink-inverse: #F5F8FC;
+  --line: rgba(20, 33, 61, 0.13);
+  --line-strong: rgba(20, 33, 61, 0.28);
+  --track: rgba(20, 33, 61, 0.11);
+  --track-disc: rgba(20, 33, 61, 0.10);
+  --ring-empty-outline: rgba(20, 33, 61, 0.24);
+  --ring-drained-track: rgba(20, 33, 61, 0.12);
+  /* Revision level tick borders (R1–R5 only) */
+  --tick-border-r1: #5B9BEF;
+  --tick-border-r2: #2F6FD6;
+  --tick-border-r3: #2F6FD6;
+  --tick-border-r4: #5A4BD1;
+  --tick-border-r5: #8B2FD0;
+  /* Semantic status tokens — used exclusively for their named meaning */
+  --status-overdue: #B45309;
+  --status-overdue-bg: #FEF3C7;
+  --status-overdue-fg: #92400E;
+  --status-overdue-border: #D97706;
+  --status-urgent: #D7263D;
+  --status-urgent-bg: #D7263D;
+  --status-urgent-fg: #FFFFFF;
+  --status-ontrack: #15803D;
+  --status-ontrack-bg: #DCFCE7;
+  --status-ontrack-fg: #166534;
+  --status-ontrack-border: #22C55E;
+  /* Confidence pills (distinct from overdue amber, urgent red, on-track green, R1–R5 blue-violet) */
+  --conf-weak-bg: #F7E8EC;
+  --conf-weak-fg: #7B223C;
+  --conf-weak-border: #BD6580;
+  --conf-ok-bg: #E7ECF2;
+  --conf-ok-fg: #243041;
+  --conf-ok-border: #768499;
+  --conf-strong-bg: #DFEFEE;
+  --conf-strong-fg: #104E4E;
+  --conf-strong-border: #4D9492;
+  /* Neutral semester tokens (never blue-violet so R1–R5 stays unique) */
+  --sem3-accent: #27374D;
+  --sem2-accent: #4E5B6E;
+  /* Focus ring (neutral ink) */
+  --focus-ring: #14213D;
+  /* Fire orange tokens — TOTAL bar dark panel ONLY */
+  --fire-panel-bg: #08090C;
+  --fire-panel-border: #27221E;
+  --fire-track-bg: #060403;
+  --fire-frame: #E87A1F;
+  --fire-text: #FFA63B;
+  --fire-text-muted: #D5CCC2;
+  --fire-core: #FFF7E0;
+  --fire-body: #FF8C1A;
+  --fire-glow: rgba(255, 118, 18, 0.55);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #101A33;
+  --surface: #162344;
+  --surface-subtle: #1E2E57;
+  --ink: #E8EEF9;
+  --ink-muted: #ACBCD8;
+  --ink-disc: #DCE6F7;
+  --ink-inverse: #101A33;
+  --line: rgba(232, 238, 249, 0.14);
+  --line-strong: rgba(232, 238, 249, 0.30);
+  --track: rgba(232, 238, 249, 0.14);
+  --track-disc: rgba(220, 230, 247, 0.12);
+  --ring-empty-outline: rgba(232, 238, 249, 0.24);
+  --ring-drained-track: rgba(232, 238, 249, 0.15);
+  /* Revision level tick borders (R1–R5 only) */
+  --tick-border-r1: #9CC3F7;
+  --tick-border-r2: #5B9BEF;
+  --tick-border-r3: #5B9BEF;
+  --tick-border-r4: #8F82E8;
+  --tick-border-r5: #B572E6;
+  /* Semantic status tokens */
+  --status-overdue: #F59E0B;
+  --status-overdue-bg: #3B280D;
+  --status-overdue-fg: #FCD34D;
+  --status-overdue-border: #B45309;
+  --status-urgent: #FF6B7F;
+  --status-urgent-bg: #D7263D;
+  --status-urgent-fg: #FFFFFF;
+  --status-ontrack: #4ADE80;
+  --status-ontrack-bg: #103220;
+  --status-ontrack-fg: #86EFAC;
+  --status-ontrack-border: #22C55E;
+  /* Confidence pills */
+  --conf-weak-bg: #3D1A28;
+  --conf-weak-fg: #F7B8CC;
+  --conf-weak-border: #B55473;
+  --conf-ok-bg: #232F44;
+  --conf-ok-fg: #DCE3EE;
+  --conf-ok-border: #6F809C;
+  --conf-strong-bg: #113135;
+  --conf-strong-fg: #8FE0DE;
+  --conf-strong-border: #459D9A;
+  /* Neutral semester tokens */
+  --sem3-accent: #CBD5E1;
+  --sem2-accent: #9FB0C7;
+  /* Focus ring (neutral ink) */
+  --focus-ring: #E8EEF9;
+  /* Fire orange tokens — TOTAL bar dark panel ONLY */
+  --fire-panel-bg: #08090C;
+  --fire-panel-border: #27221E;
+  --fire-track-bg: #060403;
+  --fire-frame: #E87A1F;
+  --fire-text: #FFA63B;
+  --fire-text-muted: #D5CCC2;
+  --fire-core: #FFF7E0;
+  --fire-body: #FF8C1A;
+  --fire-glow: rgba(255, 118, 18, 0.55);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(47, 111, 214, 0.24);
+    color: var(--ink);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-numeric {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.sticky-unit-cell {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: var(--surface);
+  box-shadow: 1px 0 0 0 var(--line);
+}
+
+.sticky-unit-header {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background-color: var(--surface-subtle);
+  box-shadow: 1px 0 0 0 var(--line);
+}
+
+@media (hover: hover) {
+  .dial-tile:hover {
+    background-color: var(--surface-subtle);
+  }
+  .dial-tile:hover .dial-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Circular View Transition reveal spreading from the theme toggle button */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.scroll-table-container {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
