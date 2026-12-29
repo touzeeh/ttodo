@@ -206,6 +206,38 @@ describe('store corruption guard, quota warning, scoped undo, and two-tab sync',
     expect(oopm.units.some((u) => u.id === addedId && u.name === 'SOLID')).toBe(true)
   })
 
+  it('Today advances through studied and the next revision, with Undo scoped to that step', async () => {
+    const storage = new MemoryStorage()
+    setupWindow(storage)
+    const { useTrackerStore } = await import('../store/useTrackerStore')
+    const store = useTrackerStore.getState()
+    const unitId = store.addUnit('data-structures', 'Queue')!
+
+    store.advanceUnitStep('data-structures', unitId)
+    let unit = useTrackerStore
+      .getState()
+      .subjects.find((subject) => subject.id === 'data-structures')!
+      .units.find((item) => item.id === unitId)!
+    expect(unit.studied).toBe(true)
+    expect(unit.r1).toBe(false)
+
+    store.advanceUnitStep('data-structures', unitId)
+    unit = useTrackerStore
+      .getState()
+      .subjects.find((subject) => subject.id === 'data-structures')!
+      .units.find((item) => item.id === unitId)!
+    expect(unit.studied).toBe(true)
+    expect(unit.r1).toBe(true)
+
+    useTrackerStore.getState().applyUndo()
+    unit = useTrackerStore
+      .getState()
+      .subjects.find((subject) => subject.id === 'data-structures')!
+      .units.find((item) => item.id === unitId)!
+    expect(unit.studied).toBe(true)
+    expect(unit.r1).toBe(false)
+  })
+
   it('reconciles with newer disk state before mutating so a stale tab never overwrites another tab', async () => {
     const storage = new MemoryStorage()
     setupWindow(storage)

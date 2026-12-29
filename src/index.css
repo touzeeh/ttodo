@@ -3,145 +3,37 @@
 @theme {
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-paper: var(--paper);
-  --color-surface: var(--surface);
-  --color-surface-subtle: var(--surface-subtle);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-track: var(--track);
+  --color-paper: #F6F8FF;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EDF1FB;
+  --color-ink: #14213D;
+  --color-ink-muted: #455470;
+  --color-line: rgba(20, 33, 61, 0.11);
+  --color-line-strong: rgba(20, 33, 61, 0.24);
+  --color-track: #E5EBF7;
+  --color-urgent: #C81E35;
+  --color-urgent-bg: #FDECEF;
   --color-ring-r1: #9CC3F7;
   --color-ring-r2: #5B9BEF;
   --color-ring-r3: #2F6FD6;
   --color-ring-r4: #5A4BD1;
   --color-ring-r5: #8B2FD0;
-  --color-exam-urgent: var(--status-urgent);
-  --color-status-overdue: var(--status-overdue);
-  --color-status-ontrack: var(--status-ontrack);
-  --color-fire-frame: var(--fire-frame);
-  --color-fire-text: var(--fire-text);
+  --color-exam-urgent: #C81E35;
 }
 
-:root,
-[data-theme="light"] {
-  --paper: #F5F8FC;
+:root {
+  --paper: #F6F8FF;
   --surface: #FFFFFF;
-  --surface-subtle: #EAF0F8;
+  --surface-subtle: #EDF1FB;
   --ink: #14213D;
-  --ink-muted: #425372;
+  --ink-muted: #455470;
   --ink-disc: #14213D;
-  --ink-inverse: #F5F8FC;
-  --line: rgba(20, 33, 61, 0.13);
-  --line-strong: rgba(20, 33, 61, 0.28);
-  --track: rgba(20, 33, 61, 0.11);
-  --track-disc: rgba(20, 33, 61, 0.10);
-  --ring-empty-outline: rgba(20, 33, 61, 0.24);
-  --ring-drained-track: rgba(20, 33, 61, 0.12);
-  /* Revision level tick borders (R1–R5 only) */
-  --tick-border-r1: #5B9BEF;
-  --tick-border-r2: #2F6FD6;
-  --tick-border-r3: #2F6FD6;
-  --tick-border-r4: #5A4BD1;
-  --tick-border-r5: #8B2FD0;
-  /* Semantic status tokens — used exclusively for their named meaning */
-  --status-overdue: #B45309;
-  --status-overdue-bg: #FEF3C7;
-  --status-overdue-fg: #92400E;
-  --status-overdue-border: #D97706;
-  --status-urgent: #D7263D;
-  --status-urgent-bg: #D7263D;
-  --status-urgent-fg: #FFFFFF;
-  --status-ontrack: #15803D;
-  --status-ontrack-bg: #DCFCE7;
-  --status-ontrack-fg: #166534;
-  --status-ontrack-border: #22C55E;
-  /* Confidence pills (distinct from overdue amber, urgent red, on-track green, R1–R5 blue-violet) */
-  --conf-weak-bg: #F7E8EC;
-  --conf-weak-fg: #7B223C;
-  --conf-weak-border: #BD6580;
-  --conf-ok-bg: #E7ECF2;
-  --conf-ok-fg: #243041;
-  --conf-ok-border: #768499;
-  --conf-strong-bg: #DFEFEE;
-  --conf-strong-fg: #104E4E;
-  --conf-strong-border: #4D9492;
-  /* Neutral semester tokens (never blue-violet so R1–R5 stays unique) */
-  --sem3-accent: #27374D;
-  --sem2-accent: #4E5B6E;
-  /* Focus ring (neutral ink) */
+  --ink-inverse: #FFFFFF;
+  --line: rgba(20, 33, 61, 0.11);
+  --line-strong: rgba(20, 33, 61, 0.24);
+  --track: #E5EBF7;
   --focus-ring: #14213D;
-  /* Fire orange tokens — TOTAL bar dark panel ONLY */
-  --fire-panel-bg: #08090C;
-  --fire-panel-border: #27221E;
-  --fire-track-bg: #060403;
-  --fire-frame: #E87A1F;
-  --fire-text: #FFA63B;
-  --fire-text-muted: #D5CCC2;
-  --fire-core: #FFF7E0;
-  --fire-body: #FF8C1A;
-  --fire-glow: rgba(255, 118, 18, 0.55);
   color-scheme: light;
-}
-
-[data-theme="dark"] {
-  --paper: #101A33;
-  --surface: #162344;
-  --surface-subtle: #1E2E57;
-  --ink: #E8EEF9;
-  --ink-muted: #ACBCD8;
-  --ink-disc: #DCE6F7;
-  --ink-inverse: #101A33;
-  --line: rgba(232, 238, 249, 0.14);
-  --line-strong: rgba(232, 238, 249, 0.30);
-  --track: rgba(232, 238, 249, 0.14);
-  --track-disc: rgba(220, 230, 247, 0.12);
-  --ring-empty-outline: rgba(232, 238, 249, 0.24);
-  --ring-drained-track: rgba(232, 238, 249, 0.15);
-  /* Revision level tick borders (R1–R5 only) */
-  --tick-border-r1: #9CC3F7;
-  --tick-border-r2: #5B9BEF;
-  --tick-border-r3: #5B9BEF;
-  --tick-border-r4: #8F82E8;
-  --tick-border-r5: #B572E6;
-  /* Semantic status tokens */
-  --status-overdue: #F59E0B;
-  --status-overdue-bg: #3B280D;
-  --status-overdue-fg: #FCD34D;
-  --status-overdue-border: #B45309;
-  --status-urgent: #FF6B7F;
-  --status-urgent-bg: #D7263D;
-  --status-urgent-fg: #FFFFFF;
-  --status-ontrack: #4ADE80;
-  --status-ontrack-bg: #103220;
-  --status-ontrack-fg: #86EFAC;
-  --status-ontrack-border: #22C55E;
-  /* Confidence pills */
-  --conf-weak-bg: #3D1A28;
-  --conf-weak-fg: #F7B8CC;
-  --conf-weak-border: #B55473;
-  --conf-ok-bg: #232F44;
-  --conf-ok-fg: #DCE3EE;
-  --conf-ok-border: #6F809C;
-  --conf-strong-bg: #113135;
-  --conf-strong-fg: #8FE0DE;
-  --conf-strong-border: #459D9A;
-  /* Neutral semester tokens */
-  --sem3-accent: #CBD5E1;
-  --sem2-accent: #9FB0C7;
-  /* Focus ring (neutral ink) */
-  --focus-ring: #E8EEF9;
-  /* Fire orange tokens — TOTAL bar dark panel ONLY */
-  --fire-panel-bg: #08090C;
-  --fire-panel-border: #27221E;
-  --fire-track-bg: #060403;
-  --fire-frame: #E87A1F;
-  --fire-text: #FFA63B;
-  --fire-text-muted: #D5CCC2;
-  --fire-core: #FFF7E0;
-  --fire-body: #FF8C1A;
-  --fire-glow: rgba(255, 118, 18, 0.55);
-  color-scheme: dark;
 }
 
 @layer base {
@@ -169,6 +61,16 @@
 
   button,
   a,
+  [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled,
+  button[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   input,
   select {
     touch-action: manipulation;
@@ -180,7 +82,7 @@
   }
 
   ::selection {
-    background-color: rgba(47, 111, 214, 0.24);
+    background-color: rgba(23, 107, 154, 0.2);
     color: var(--ink);
   }
 }
@@ -194,60 +96,61 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sticky-unit-cell {
-  position: sticky;
-  left: 0;
-  z-index: 10;
-  background-color: var(--surface);
-  box-shadow: 1px 0 0 0 var(--line);
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-.sticky-unit-header {
-  position: sticky;
-  left: 0;
-  z-index: 20;
-  background-color: var(--surface-subtle);
-  box-shadow: 1px 0 0 0 var(--line);
+.card-interactive {
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
 }
 
 @media (hover: hover) {
-  .dial-tile:hover {
-    background-color: var(--surface-subtle);
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -10px rgba(20, 33, 61, 0.16);
   }
-  .dial-tile:hover .dial-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
+}
+
+.card-interactive:active {
+  transform: scale(0.98);
+}
+
+.btn-press {
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+@media (hover: hover) {
+  .btn-press:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
   }
+}
+
+.btn-press:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.96);
+}
+
+.glide-bar {
+  transform-origin: left center;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
-}
-
-/* Circular View Transition reveal spreading from the theme toggle button */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-new(root) {
-  z-index: 2;
-}
-
-.pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-}
-
-.scroll-table-container {
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  .card-interactive:hover,
+  .card-interactive:active,
+  .btn-press:hover,
+  .btn-press:active {
+    transform: none !important;
+  }
 }

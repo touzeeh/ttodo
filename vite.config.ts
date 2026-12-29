@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
@@ -20,12 +20,12 @@ export default defineConfig({
         name: 'T TO DO',
         short_name: 'T TO DO',
         description:
-          'T TO DO — local-first B.Tech CSE exam revision tracker with growth ring dials and offline support.',
+          'T TO DO — colourful local-first B.Tech CSE exam revision tracker with automatic schedules and offline support.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#F5F8FC',
-        theme_color: '#F5F8FC',
+        background_color: '#F6F8FF',
+        theme_color: '#F6F8FF',
         icons: [
           {
             src: '/pwa-192x192.png',

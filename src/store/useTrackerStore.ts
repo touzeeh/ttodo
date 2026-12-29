@@ -5,7 +5,8 @@ import {
   createInitialSeedData,
   detectPreferredTheme,
 } from '../data/seed'
-import { clearDailyPlanSnapshot } from '../lib/daily-plan-tracker'
+import { getUnitRevisionSchedule } from '../lib/revision-schedule'
+import { getNextStepColumn } from '../lib/today-queue'
 import { getTodayLocal, isValidIsoDate } from '../lib/dates'
 import {
   getCascadeClearColumns,
@@ -48,9 +49,10 @@ export type UndoPayload =
       previousLastTouched: string | null
     }
   | {
-      kind: 'restore-unstudied'
+      kind: 'restore-step-unticked'
       subjectId: string
       unitId: string
+      column: 'studied' | RevisionKey
       previousLastTouched: string | null
     }
 
@@ -76,7 +78,7 @@ interface TrackerState extends PersistedData {
 
   toggleTick: (subjectId: string, unitId: string, column: TickColumn) => void
   reviseUnitToday: (subjectId: string, unitId: string) => void
-  markPlanNewUnitStudied: (subjectId: string, unitId: string) => void
+  advanceUnitStep: (subjectId: string, unitId: string) => void
   setUnitConfidence: (
     subjectId: string,
     unitId: string,
@@ -261,12 +263,12 @@ const safeLocalStorage: StateStorage = {
   },
 }
 
-function applyThemeToDocument(theme: ThemeMode): void {
+function applyThemeToDocument(_theme: ThemeMode): void {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.setAttribute('data-theme', 'light')
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#101A33' : '#F5F8FC')
+    meta.setAttribute('content', '#F6F8FF')
   }
 }
 
@@ -509,17 +511,25 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      markPlanNewUnitStudied: (subjectId, unitId) => {
+      advanceUnitStep: (subjectId, unitId) => {
         if (!reconcileFromDisk()) return
         const state = get()
         if (state.loadError) return
         const subject = state.subjects.find((s) => s.id === subjectId)
         const unit = subject?.units.find((u) => u.id === unitId)
-        if (!subject || !unit || unit.studied) return
-
+        if (!subject || !unit) return
         const today = getTodayLocal()
+        const schedule = getUnitRevisionSchedule(
+          unit,
+          today,
+          subject.examDate,
+          state.firstExamDate,
+        )
+        const nextColumn = getNextStepColumn(unit, schedule.nextRevision)
+        if (!nextColumn) return
+
         const previousLastTouched = unit.lastTouched
-        const wasCompleteBefore = isRingComplete(subject, 'studied')
+        const wasCompleteBefore = isRingComplete(subject, nextColumn)
 
         const nextSubjects = state.subjects.map((s) =>
           s.id !== subjectId
@@ -528,17 +538,24 @@ export const useTrackerStore = create<TrackerState>()(
                 ...s,
                 units: s.units.map((u) =>
                   u.id === unitId
-                    ? { ...u, studied: true, lastTouched: today }
+                    ? { ...u, [nextColumn]: true, lastTouched: today }
                     : u,
                 ),
               },
         )
         const nextSubject = nextSubjects.find((s) => s.id === subjectId)
         let nextSweep = state.sweepEvent
-        if (!wasCompleteBefore && nextSubject && isRingComplete(nextSubject, 'studied')) {
+        if (
+          !wasCompleteBefore &&
+          nextSubject &&
+          isRingComplete(nextSubject, nextColumn)
+        ) {
           sweepCounter += 1
-          nextSweep = { subjectId, ring: 'studied', nonce: sweepCounter }
+          nextSweep = { subjectId, ring: nextColumn, nonce: sweepCounter }
         }
+
+        const stageLabel =
+          nextColumn === 'studied' ? 'Studied' : nextColumn.toUpperCase()
 
         set({
           subjects: nextSubjects,
@@ -546,11 +563,12 @@ export const useTrackerStore = create<TrackerState>()(
           sweepEvent: nextSweep,
           undoToast: {
             id: createId('undo'),
-            message: `Marked ${unit.name} studied today`,
+            message: `${subject.name} · ${unit.name}: ${stageLabel} done`,
             payload: {
-              kind: 'restore-unstudied',
+              kind: 'restore-step-unticked',
               subjectId,
               unitId,
+              column: nextColumn,
               previousLastTouched,
             },
           },
@@ -774,26 +792,19 @@ export const useTrackerStore = create<TrackerState>()(
           return
         }
 
-        if (payload.kind === 'restore-unstudied') {
+        if (payload.kind === 'restore-step-unticked') {
+          const toClear = getCascadeClearColumns(payload.column)
           const nextSubjects = get().subjects.map((s) => {
             if (s.id !== payload.subjectId) return s
             return {
               ...s,
-              units: s.units.map((u) =>
-                u.id === payload.unitId
-                  ? {
-                      ...u,
-                      studied: false,
-                      r1: false,
-                      r2: false,
-                      r3: false,
-                      r4: false,
-                      r5: false,
-                      pyqs: false,
-                      lastTouched: payload.previousLastTouched,
-                    }
-                  : u,
-              ),
+              units: s.units.map((u) => {
+                if (u.id !== payload.unitId) return u
+                const updated: UnitRecord = { ...u }
+                for (const col of toClear) updated[col] = false
+                updated.lastTouched = payload.previousLastTouched
+                return updated
+              }),
             }
           })
           set({
@@ -840,7 +851,6 @@ export const useTrackerStore = create<TrackerState>()(
           lastBackupAt: data.lastBackupAt ?? null,
         }
         if (!unlockAndWriteStorage(next)) return
-        clearDailyPlanSnapshot()
         applyThemeToDocument(next.theme)
         set({
           ...next,
@@ -857,7 +867,6 @@ export const useTrackerStore = create<TrackerState>()(
         const lastBackupAt = get().lastBackupAt
         const blank = createBlankResetData(theme, lastBackupAt)
         if (!unlockAndWriteStorage(blank)) return
-        clearDailyPlanSnapshot()
         applyThemeToDocument(theme)
         set({
           ...blank,

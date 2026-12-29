@@ -1,14 +1,15 @@
 # T TO DO
 
-Local-first exam revision tracker for B.Tech CSE end-sem preparation. Everything runs in the browser with no backend, no login, and automatic `localStorage` persistence. (The storage key `btech-revision-tracker-data` and backup format identifier stay unchanged so existing data and older backups continue to load cleanly.)
+Local-first exam revision tracker for B.Tech CSE end-sem preparation. Bright, light-only interface (`#F6F8FF` background, `#14213D` text) with matching local SVG subject illustrations, automatic revision scheduling, and zero backend or login. The `localStorage` key (`btech-revision-tracker-data`) and backup format identifier stay unchanged so existing saved ticks and older backups continue to load seamlessly.
 
 ## Features
 
-- **Growth Ring Dials (SVG)**: Centre disc = first study, rings `R1` (`#9CC3F7`) to `R5` (`#8B2FD0`), split per unit. Arcs remain full colour for 3 days after touching a unit, then fade linearly to `35%` by day 14 (visual only).
-- **Study Next**: Prioritizes 3 units by exam within 3 days, never studied (nearest exam first), Weak, then longest untouched. Past exams and subjects with **In end-sems** off are excluded.
-- **Subject Table**: Sticky unit column for `360px` mobile screens, `44×44px` tap targets, sequential unlock chain (`R1` after `Studied`, `R2` after `R1`, …, `PYQs` after `Studied`), cascade unticking with scoped **Undo**, inline unit renaming, add/remove units, confidence ratings, and optional exam date.
-- **Data Safety**: Versioned schema (`v2`) under `btech-revision-tracker-data` with migrations (`v0 → v1 → v2`), corruption/future-version write blocking with a recovery screen, multi-tab sync + pre-write conflict reconciliation, validated JSON export/import with `Last backup: X days ago` reminder after 7 days, and `RESET`-guarded reset.
-- **Offline PWA**: Installs on laptop/phone and works offline. Updates prompt before activating and never touch saved data.
+- **Home**: Countdown (`X days left`) with one colourful overall progress bar, **Today** (up to 5 priority units with one-tap next-step buttons like `Mark studied` / `Finish R1`–`R5` and **Undo**), and **Semester 3** / **Semester 2** picture cards showing `% ready`, progress bar, and next revision date.
+- **Automatic Schedule & Status**:
+  - Next revision spacing: after `Studied` **1 day**, `R1` **3 days**, `R2` **5 days**, `R3` **7 days**, `R4` **10 days**, capped at the day before that subject's exam (default `15 Jan 2027`). Past dates display **Today**; all five revisions done shows **Done**.
+  - Automatic status: unstudied = **Not started**, `Studied` only = **Weak**, `R1`–`R4` = **OK**, all five (`R1`–`R5`) = **Strong**.
+- **Subject Page**: Matching illustration banner expanding from the Home card, `% ready` bar, `dd/mm/yyyy` exam date, **In end-sems** switch, sequential unlock checklist (`R1` after `Studied`, `R2` after `R1`, …, `PYQs` after `Studied`), cascade unticking with **Undo**, inline renaming, row action menu (`Rename unit` / `Delete unit` with confirmation), confetti on completing a full revision, and stacked unit card blocks on phones (no sideways scrolling).
+- **Progress & Data Safety**: Weakest-first progress overview with filters (`All`, `Not started`, `Weak`, `Untouched 7+ days`), versioned schema (`v3`) with migrations (`v0 → v1 → v2 → v3`), corruption recovery screen, multi-tab sync, validated JSON export/import with 7-day backup reminder, `RESET`-guarded reset, and offline PWA support.
 
 ## Commands
 
