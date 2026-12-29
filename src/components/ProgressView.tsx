@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { cn } from '../lib/cn'
 import {
@@ -9,7 +10,6 @@ import {
 import { sortSubjectsWeakestFirst } from '../lib/progress-segments'
 import { getUnitRevisionSchedule } from '../lib/revision-schedule'
 import { getSemesterAccent, getSubjectAccent } from '../lib/subject-colors'
-import { getSubjectBgTint, getSubjectImage } from '../lib/subject-media'
 import { countAutoFilterMatches, unitMatchesAutoFilter } from '../lib/today-queue'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
@@ -20,6 +20,8 @@ import {
 } from '../types/tracker'
 import { AnimatedProgressBar } from './AnimatedProgressBar'
 import { StatusBadge } from './StatusBadge'
+import { StudyHeatmap } from './StudyHeatmap'
+import { SubjectArtwork3D } from './SubjectArtwork3D'
 
 interface ProgressViewProps {
   today: string
@@ -39,8 +41,10 @@ function dotColorForColumn(col: TickColumn, subjectAccent: string): string {
 }
 
 export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
+  const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
+  const theme = useTrackerStore((s) => s.theme)
   const [filter, setFilter] = useState<ProgressFilter>('all')
 
   const overall = useMemo(() => getOverallProgress(subjects), [subjects])
@@ -71,26 +75,31 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
     {
       label: 'Overall',
       stats: overall,
-      color: '#176B9A',
+      color: theme === 'dark' ? '#65B8E8' : '#176B9A',
       size: 'lg' as const,
     },
     {
       label: 'Semester 3',
       stats: sem3,
-      color: getSemesterAccent(3, 'light'),
+      color: getSemesterAccent(3, theme),
       size: 'md' as const,
     },
     {
       label: 'Semester 2',
       stats: sem2,
-      color: getSemesterAccent(2, 'light'),
+      color: getSemesterAccent(2, theme),
       size: 'md' as const,
     },
   ]
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
-      <header className="rounded-3xl border border-line bg-surface p-5 shadow-[0_4px_18px_-8px_rgba(20,33,61,0.08)] sm:p-6">
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-[1160px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
+    >
+      <header className="bento-glass rounded-3xl p-5 sm:p-6">
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           Progress
         </h1>
@@ -121,6 +130,8 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
         </div>
       </header>
 
+      <StudyHeatmap subjects={subjects} today={today} theme={theme} />
+
       {/* Filters */}
       <div
         role="tablist"
@@ -137,16 +148,28 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
               aria-selected={active}
               onClick={() => setFilter(opt.id)}
               className={cn(
-                'btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-semibold',
+                'btn-press relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-semibold',
                 active
-                  ? 'border-ink bg-ink text-white shadow-sm'
+                  ? 'border-transparent text-[var(--ink-inverse)]'
                   : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink',
               )}
             >
-              <span>{opt.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="progress-filter-pill"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 460, damping: 34 }
+                  }
+                  className="absolute inset-0 rounded-full bg-ink shadow-sm"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{opt.label}</span>
               <span
                 className={cn(
-                  'font-numeric text-xs',
+                  'relative z-10 font-numeric text-xs',
                   active ? 'opacity-85' : 'text-ink-muted',
                 )}
               >
@@ -191,16 +214,14 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
             </span>
           </div>
 
-          <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_4px_18px_-8px_rgba(20,33,61,0.08)]">
+          <div className="bento-glass divide-y divide-line overflow-hidden rounded-3xl">
             {orderedSubjects.map(({ subject, progress, matchingUnits }) => {
-              const accent = getSubjectAccent(subject.id, 'light')
-              const tint = getSubjectBgTint(subject.id)
-              const image = getSubjectImage(subject.id)
+              const accent = getSubjectAccent(subject.id, theme)
 
               return (
                 <article
                   key={subject.id}
-                  className="border-l-4 bg-surface p-4 sm:p-5"
+                  className="border-l-4 p-4 sm:p-5"
                   style={{ borderLeftColor: accent }}
                 >
                   <button
@@ -208,15 +229,8 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
                     onClick={() => onOpenSubject(subject.id)}
                     className="btn-press group flex min-h-[44px] w-full items-center gap-3.5 text-left"
                   >
-                    <div
-                      className="hidden h-12 w-20 shrink-0 overflow-hidden rounded-xl border border-line sm:block"
-                      style={{ backgroundColor: tint }}
-                    >
-                      <img
-                        src={image}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
+                    <div className="hidden h-12 w-20 shrink-0 overflow-hidden rounded-xl border border-line sm:block">
+                      <SubjectArtwork3D subjectId={subject.id} theme={theme} />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -312,6 +326,6 @@ export function ProgressView({ today, onOpenSubject }: ProgressViewProps) {
           </div>
         </section>
       )}
-    </div>
+    </motion.div>
   )
 }

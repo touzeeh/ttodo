@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { createInitialSeedData } from '../data/seed'
+import { migratePersistedData } from '../lib/schema'
+import {
+  buildEbbinghausCurveData,
+  computeEbbinghausRetention,
+  getLiveAlertQueue,
+  getReadinessForecast,
+  getStabilityDays,
+  getStudyHeatmapData,
+  getUnitRetentionMetrics,
+  MS_PER_DAY,
+  STAGE_STABILITY_DAYS,
+} from '../utils/forgettingCurve'
+import type { UnitRecord } from '../types/tracker'
+
+function makeUnit(overrides: Partial<UnitRecord>): UnitRecord {
+  return {
+    id: 'u1',
+    name: 'Unit 1',
+    studied: false,
+    r1: false,
+    r2: false,
+    r3: false,
+    r4: false,
+    r5: false,
+    pyqs: false,
+    confidence: 'ok',
+    lastTouched: null,
+    ...overrides,
+  }
+}
+
+describe('Ebbinghaus forgetting curve engine', () => {
+  it('computes exact exponential decay R(t) = 100 * exp(-t / S)', () => {
+    expect(computeEbbinghausRetention(0, 3.5)).toBeCloseTo(100, 4)
+    expect(computeEbbinghausRetention(3.5, 3.5)).toBeCloseTo(100 * Math.exp(-1), 4)
+    // Negative elapsed time clamps cleanly to 100%
+    expect(computeEbbinghausRetention(-5, 3.5)).toBe(100)
+    // Zero / NaN stability never returns NaN or negatives
+    expect(computeEbbinghausRetention(5, 0)).toBe(0)
+    expect(computeEbbinghausRetention(Number.NaN, 3.5)).toBe(100)
+    expect(computeEbbinghausRetention(5, Number.NaN)).toBe(0)
+  })
+
+  it('uses exact stability progression and +20% PYQs multiplier', () => {
+    expect(STAGE_STABILITY_DAYS).toEqual({
+      studied: 1.5,
+      r1: 3.5,
+      r2: 7.5,
+      r3: 15,
+      r4: 30,
+      r5: 60,
+    })
+    expect(getStabilityDays('studied', false)).toBe(1.5)
+    expect(getStabilityDays('studied', true)).toBeCloseTo(1.8, 4)
+    expect(getStabilityDays('r5', true)).toBeCloseTo(72, 4)
+  })
+
+  it('handles Not started units cleanly and hits 60% exactly at projected60Ms', () => {
+    const now = Date.UTC(2026, 11, 29, 12, 0, 0)
+    const blank = getUnitRetentionMetrics(makeUnit({}), now)
+    expect(blank.tier).toBe('not-started')
+    expect(blank.retentionPercent).toBe(0)
+    expect(blank.projected60Ms).toBeNull()
+
+    const r2Unit = makeUnit({
+      studied: true,
+      r1: true,
+      r2: true,
+      pyqs: true,
+      lastTouched: '2026-12-29',
+      revisionLog: [
+        { stage: 'studied', timestamp: now - 6 * MS_PER_DAY },
+        { stage: 'r1', timestamp: now - 3 * MS_PER_DAY },
+        { stage: 'r2', timestamp: now },
+      ],
+    })
+    const m = getUnitRetentionMetrics(r2Unit, now)
+    expect(m.retentionPercent).toBeCloseTo(100, 3)
+    expect(m.tier).toBe('safe')
+    expect(m.hasPyqBonus).toBe(true)
+    expect(m.stabilityDays).toBeCloseTo(9, 4) // 7.5 * 1.2
+
+    // Evaluate at exact projected60Ms -> must equal 60.0%
+    const at60 = getUnitRetentionMetrics(r2Unit, m.projected60Ms!)
+    expect(at60.retentionPercent).toBeCloseTo(60, 2)
+  })
+
+  it('builds sawtooth curve history spiking back to 100% on each revision', () => {
+    const now = Date.UTC(2026, 11, 29, 12, 0, 0)
+    const u = makeUnit({
+      studied: true,
+      r1: true,
+      lastTouched: '2026-12-28',
+      revisionLog: [
+        { stage: 'studied', timestamp: now - 4 * MS_PER_DAY },
+        { stage: 'r1', timestamp: now - 1 * MS_PER_DAY },
+      ],
+    })
+    const curve = buildEbbinghausCurveData(u, now)!
+    expect(curve).not.toBeNull()
+    expect(curve.historyPoints.some((p) => p.isSpike && p.retention === 100)).toBe(true)
+    expect(curve.forecastPoints.length).toBeGreaterThan(10)
+    expect(curve.nowMs).toBe(now)
+  })
+
+  it('ranks live alert queue by retention weighted inversely by exam date', () => {
+    const seed = createInitialSeedData('light')
+    // Make Data Structures exam tomorrow vs OOPM far away
+    seed.subjects[0].examDate = '2026-12-30'
+    seed.subjects[2].examDate = '2027-02-15'
+    const now = Date.UTC(2026, 11, 29, 12, 0, 0)
+    const queue = getLiveAlertQueue(seed.subjects, seed.firstExamDate, now, '2026-12-29')
+    expect(queue.items.length).toBe(41)
+    expect(queue.criticalCount).toBeGreaterThan(0)
+    // Imminent exam subject ranks ahead of distant exam subject with identical date/retention
+    const dsIdx = queue.items.findIndex((i) => i.subjectId === 'data-structures')
+    const oopmIdx = queue.items.findIndex((i) => i.subjectId === 'oopm')
+    expect(dsIdx).toBeLessThan(oopmIdx)
+  })
+
+  it('migrates v3 data to v4 losslessly and calculates forecast and streaks', () => {
+    const v3 = createInitialSeedData('light')
+    // Strip revisionLog to simulate real v3 browser storage
+    v3.subjects.forEach((s) => {
+      s.units.forEach((u) => {
+        delete u.revisionLog
+        delete u.pyqsTimestamp
+      })
+    })
+    const migrated = migratePersistedData(v3, 3)
+    expect(migrated.ok).toBe(true)
+    if (!migrated.ok) return
+    const dsU1 = migrated.value.subjects[0].units[0]
+    expect(dsU1.studied).toBe(true)
+    expect(dsU1.lastTouched).toBe('2026-12-15')
+    expect(dsU1.revisionLog?.length).toBe(1)
+
+    const now = Date.UTC(2026, 11, 29, 12, 0, 0)
+    const forecast = getReadinessForecast(migrated.value.subjects, '2027-01-15', '2026-12-29', now)
+    expect(forecast.currentReadyPercent).toBe(24)
+    expect(forecast.revisionsPerDayFor100).toBeGreaterThan(0)
+
+    const heatmap = getStudyHeatmapData(migrated.value.subjects, '2026-12-29', 12)
+    expect(heatmap.days).toHaveLength(84)
+    expect(heatmap.longestStreak).toBeGreaterThanOrEqual(1)
+  })
+})

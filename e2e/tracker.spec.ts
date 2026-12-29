@@ -46,9 +46,9 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await page.evaluate(() => localStorage.clear())
   await page.reload({ waitUntil: 'networkidle' })
 
-  // 1. Seed counts + clean light-only UI assertions
+  // 1. Seed counts + clean UI assertions
   const stats = await readStoredStats(page)
-  expect(stats.version).toBe(3)
+  expect(stats.version).toBe(4)
   expect(stats.subjects).toBe(10)
   expect(stats.units).toBe(50)
   expect(stats.studied).toBe(41)
@@ -56,13 +56,27 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   expect(stats.lastBackupAt).toBeNull()
 
   await expect(page).toHaveTitle('T TO DO')
-  await expect(page.getByText('24%')).toBeVisible()
+  await expect(page.getByText('24% ready')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
-  // Removed elements must not appear
-  await expect(page.getByRole('button', { name: /dark mode|light mode/i })).toHaveCount(0)
-  await expect(page.getByText(/overdue|mastery|forgetting|Completion by stage/i)).toHaveCount(0)
+  await expect(page.getByText(/At your current pace/i)).toBeVisible()
+  // Dark / Light mode toggle works and persists cleanly
+  const themeBtn = page.getByRole('button', { name: /switch to dark mode/i })
+  await expect(themeBtn).toBeVisible()
+  await tapOrClick(page, themeBtn, isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await tapOrClick(page, page.getByRole('button', { name: /switch to light mode/i }), isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  // Sound mute toggle works
+  await tapOrClick(page, page.getByRole('button', { name: /mute sound effects/i }), isMobile)
+  await expect(page.getByRole('button', { name: /unmute sound effects/i })).toBeVisible()
+  // Command palette opens with button & closes with Escape
+  await tapOrClick(page, page.getByRole('button', { name: /open command palette/i }), isMobile)
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toHaveCount(0)
+  await expect(page.getByText(/mastery|Completion by stage/i)).toHaveCount(0)
 
   // Verify Today shows max 5 units with next-step buttons + Undo
   const todaySection = page.getByRole('region', { name: 'Today' })
@@ -72,7 +86,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   expect(countBefore).toBeLessThanOrEqual(5)
   const firstAction = todayItems.first().getByRole('button', { name: /^(Mark studied|Finish R[1-5])$/ })
   await tapOrClick(page, firstAction, isMobile)
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
   expect((await readStoredStats(page)).ticks).toBe(49)
   await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
   expect((await readStoredStats(page)).ticks).toBe(48)
@@ -234,8 +248,8 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   }, STORAGE_KEY)
 
   await page.reload({ waitUntil: 'networkidle' })
-  // Forced light mode even if legacy saved theme was dark
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  // Saved dark preference is respected cleanly without wiping legacy ticks
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
   // All old ticks survived

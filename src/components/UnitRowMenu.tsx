@@ -129,7 +129,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                 }
                 style={{ top: coords.top, left: coords.left }}
                 className={cn(
-                  'fixed z-50 rounded-xl border border-line-strong bg-surface p-1.5 shadow-xl',
+                  'fixed z-50 rounded-xl border border-line-strong bg-surface/95 p-1.5 shadow-xl backdrop-blur-xl',
                   confirming ? 'w-[236px]' : 'w-[168px]',
                 )}
               >
@@ -155,7 +155,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                           closeMenu()
                           onDelete()
                         }}
-                        className="min-h-[36px] rounded-lg bg-[var(--conf-weak-fg)] px-2.5 text-xs font-semibold text-[var(--ink-inverse)] transition-all hover:opacity-90 active:scale-[0.95]"
+                        className="min-h-[36px] rounded-lg bg-[#C81E35] px-2.5 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-[0.95]"
                       >
                         Delete
                       </button>
@@ -179,7 +179,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                       type="button"
                       role="menuitem"
                       onClick={() => setConfirming(true)}
-                      className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-[var(--conf-weak-fg)] transition-colors hover:bg-[var(--conf-weak-bg)] active:scale-[0.97]"
+                      className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-[var(--exam-urgent)] transition-colors hover:bg-[var(--urgent-bg)] active:scale-[0.97]"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       Delete unit

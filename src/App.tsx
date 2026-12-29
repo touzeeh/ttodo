@@ -1,6 +1,8 @@
 import { LayoutGroup, MotionConfig } from 'motion/react'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { AmbientMeshBackground } from './components/AmbientMeshBackground'
+import { CommandPalette } from './components/CommandPalette'
 import { DataView } from './components/DataView'
 import { Header, type ActiveNavRoute } from './components/Header'
 import { HomeView } from './components/HomeView'
@@ -29,13 +31,16 @@ function parsePathname(pathname: string): ParsedRoute {
   return { page: 'home' }
 }
 
-function useTodayLocal(): string {
-  const [today, setToday] = useState(() => getTodayLocal())
+function useLiveClock(): { today: string; nowMs: number } {
+  const [state, setState] = useState(() => ({
+    today: getTodayLocal(),
+    nowMs: Date.now(),
+  }))
 
   useEffect(() => {
     const sync = () => {
-      const next = getTodayLocal()
-      setToday((prev) => (prev === next ? prev : next))
+      const nextToday = getTodayLocal()
+      setState({ today: nextToday, nowMs: Date.now() })
     }
 
     // Schedule an exact flip right after local midnight so IST rollover updates promptly.
@@ -60,14 +65,16 @@ function useTodayLocal(): string {
 
     const interval = window.setInterval(sync, 60_000)
     document.addEventListener('visibilitychange', sync)
+    window.addEventListener('focus', sync)
     return () => {
       window.clearTimeout(midnightTimer)
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('focus', sync)
     }
   }, [])
 
-  return today
+  return state
 }
 
 export default function App() {
@@ -75,13 +82,26 @@ export default function App() {
   const saveError = useTrackerStore((s) => s.saveError)
   const dismissSaveError = useTrackerStore((s) => s.dismissSaveError)
   const setHighlightedUnit = useTrackerStore((s) => s.setHighlightedUnit)
+  const setPendingCurveUnit = useTrackerStore((s) => s.setPendingCurveUnit)
 
-  const today = useTodayLocal()
+  const { today, nowMs } = useLiveClock()
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [route, setRoute] = useState<ParsedRoute>(() =>
     typeof window !== 'undefined'
       ? parsePathname(window.location.pathname)
       : { page: 'home' },
   )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     const handlePopState = () => {
@@ -114,6 +134,15 @@ export default function App() {
     [navigate, setHighlightedUnit],
   )
 
+  const openUnitCurve = useCallback(
+    (subjectId: string, unitId: string) => {
+      setHighlightedUnit(subjectId, unitId)
+      setPendingCurveUnit(subjectId, unitId)
+      navigate(`/subject/${encodeURIComponent(subjectId)}`, true)
+    },
+    [navigate, setHighlightedUnit, setPendingCurveUnit],
+  )
+
   if (loadError) {
     return (
       <MotionConfig reducedMotion="user">
@@ -127,7 +156,8 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div className="flex min-h-dvh flex-col bg-paper text-ink">
+        <div className="relative flex min-h-dvh flex-col text-ink">
+          <AmbientMeshBackground />
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink-inverse)]"
@@ -135,7 +165,11 @@ export default function App() {
             Skip to main content
           </a>
 
-          <Header activeRoute={activeNav} onNavigate={(path) => navigate(path)} />
+          <Header
+            activeRoute={activeNav}
+            onNavigate={(path) => navigate(path)}
+            onOpenSearch={() => setPaletteOpen(true)}
+          />
 
           {saveError && (
             <div
@@ -160,7 +194,9 @@ export default function App() {
             {route.page === 'home' && (
               <HomeView
                 today={today}
+                nowMs={nowMs}
                 onOpenSubject={openSubject}
+                onOpenUnitCurve={openUnitCurve}
                 onOpenData={() => navigate('/data')}
               />
             )}
@@ -168,16 +204,25 @@ export default function App() {
               <SubjectView
                 subjectId={route.subjectId}
                 today={today}
+                nowMs={nowMs}
                 onBack={() => navigate('/')}
               />
             )}
             {route.page === 'progress' && (
               <ProgressView today={today} onOpenSubject={openSubject} />
             )}
-            {route.page === 'data' && <DataView today={today} />}
+            {route.page === 'data' && <DataView today={today} nowMs={nowMs} />}
           </main>
         </div>
       </LayoutGroup>
+      <CommandPalette
+        open={paletteOpen}
+        nowMs={nowMs}
+        today={today}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={(path) => navigate(path)}
+        onOpenUnitCurve={openUnitCurve}
+      />
       <UndoToast />
       <UpdatePrompt />
     </MotionConfig>

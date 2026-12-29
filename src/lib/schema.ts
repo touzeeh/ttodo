@@ -12,6 +12,10 @@ import {
   type UnitRecord,
 } from '../types/tracker'
 import { isValidIsoDate } from './dates'
+import { synthesizeRevisionLogForUnit } from '../utils/forgettingCurve'
+import type { RevisionLogEntry, RevisionStage } from '../types/tracker'
+
+const VALID_STAGES = new Set<RevisionStage>(['studied', 'r1', 'r2', 'r3', 'r4', 'r5'])
 
 type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -78,6 +82,34 @@ function validateUnit(
     }
   }
 
+  let revisionLog: RevisionLogEntry[] | undefined
+  if (Array.isArray(raw.revisionLog)) {
+    const validEntries: RevisionLogEntry[] = []
+    for (const entry of raw.revisionLog) {
+      if (
+        isPlainObject(entry) &&
+        typeof entry.stage === 'string' &&
+        VALID_STAGES.has(entry.stage as RevisionStage) &&
+        typeof entry.timestamp === 'number' &&
+        Number.isFinite(entry.timestamp) &&
+        entry.timestamp > 0
+      ) {
+        validEntries.push({
+          stage: entry.stage as RevisionStage,
+          timestamp: entry.timestamp,
+        })
+      }
+    }
+    revisionLog = validEntries
+  }
+
+  const pyqsTimestamp =
+    typeof raw.pyqsTimestamp === 'number' && Number.isFinite(raw.pyqsTimestamp) && raw.pyqsTimestamp > 0
+      ? raw.pyqsTimestamp
+      : raw.pyqsTimestamp === null
+        ? null
+        : undefined
+
   return {
     ok: true,
     value: {
@@ -92,6 +124,8 @@ function validateUnit(
       pyqs: raw.pyqs as boolean,
       confidence: raw.confidence,
       lastTouched: raw.lastTouched,
+      ...(revisionLog !== undefined ? { revisionLog } : {}),
+      ...(pyqsTimestamp !== undefined ? { pyqsTimestamp } : {}),
     },
   }
 }
@@ -320,6 +354,36 @@ export function migratePersistedData(
               return { ...unit, lastTouched: '2026-07-15' }
             }
             return unit
+          }),
+        }
+      }),
+    }
+  }
+
+  // Migration v3 -> v4: synthesize timestamped revisionLog for Ebbinghaus curves
+  // without altering any existing ticks, confidence, or lastTouched dates.
+  if (fromVersion < 4 && isPlainObject(candidate) && Array.isArray(candidate.subjects)) {
+    candidate = {
+      ...candidate,
+      subjects: candidate.subjects.map((subj) => {
+        if (!isPlainObject(subj) || !Array.isArray(subj.units)) return subj
+        return {
+          ...subj,
+          units: subj.units.map((unit) => {
+            if (!isPlainObject(unit)) return unit
+            if (Array.isArray(unit.revisionLog) && unit.revisionLog.length > 0) {
+              return unit
+            }
+            const unitTyped = unit as unknown as UnitRecord
+            const log = synthesizeRevisionLogForUnit(unitTyped)
+            return {
+              ...unit,
+              revisionLog: log,
+              pyqsTimestamp:
+                unit.pyqs && typeof unit.lastTouched === 'string' && isValidIsoDate(unit.lastTouched)
+                  ? new Date(`${unit.lastTouched}T12:00:00`).getTime()
+                  : null,
+            }
           }),
         }
       }),

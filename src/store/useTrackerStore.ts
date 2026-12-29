@@ -7,6 +7,7 @@ import {
 } from '../data/seed'
 import { getUnitRevisionSchedule } from '../lib/revision-schedule'
 import { getNextStepColumn } from '../lib/today-queue'
+import { saveAutoBackupSnapshot } from '../lib/backup-db'
 import { getTodayLocal, isValidIsoDate } from '../lib/dates'
 import {
   getCascadeClearColumns,
@@ -14,6 +15,11 @@ import {
   isRingComplete,
 } from '../lib/metrics'
 import { migratePersistedData } from '../lib/schema'
+import { isSoundMuted, setSoundMuted } from '../lib/sound'
+import {
+  getHighestRevisionStage,
+  getNormalizedRevisionLog,
+} from '../utils/forgettingCurve'
 import {
   DEFAULT_FIRST_EXAM_DATE,
   SCHEMA_VERSION,
@@ -22,6 +28,7 @@ import {
   type ConfidenceLevel,
   type PersistedData,
   type RevisionKey,
+  type RevisionLogEntry,
   type StorageLoadError,
   type ThemeMode,
   type TickColumn,
@@ -35,6 +42,8 @@ export type UndoPayload =
       unitId: string
       restoredColumns: Partial<Record<TickColumn, boolean>>
       previousLastTouched: string | null
+      previousRevisionLog?: RevisionLogEntry[]
+      previousPyqsTimestamp?: number | null
     }
   | {
       kind: 'restore-removed-unit'
@@ -47,6 +56,7 @@ export type UndoPayload =
       subjectId: string
       unitId: string
       previousLastTouched: string | null
+      previousRevisionLog?: RevisionLogEntry[]
     }
   | {
       kind: 'restore-step-unticked'
@@ -54,6 +64,7 @@ export type UndoPayload =
       unitId: string
       column: 'studied' | RevisionKey
       previousLastTouched: string | null
+      previousRevisionLog?: RevisionLogEntry[]
     }
 
 export interface UndoToastItem {
@@ -74,11 +85,14 @@ interface TrackerState extends PersistedData {
   undoToast: UndoToastItem | null
   sweepEvent: SweepEvent | null
   highlightedUnit: { subjectId: string; unitId: string } | null
+  pendingCurveUnit: { subjectId: string; unitId: string } | null
+  soundMuted: boolean
   hydratedFromSeed: boolean
 
   toggleTick: (subjectId: string, unitId: string, column: TickColumn) => void
   reviseUnitToday: (subjectId: string, unitId: string) => void
   advanceUnitStep: (subjectId: string, unitId: string) => void
+  markUnitRevisedNow: (subjectId: string, unitId: string) => void
   setUnitConfidence: (
     subjectId: string,
     unitId: string,
@@ -92,11 +106,13 @@ interface TrackerState extends PersistedData {
   setFirstExamDate: (examDate: string) => void
   setTheme: (theme: ThemeMode) => void
   toggleTheme: () => void
+  toggleSoundMuted: () => void
   recordBackup: () => void
   applyUndo: () => void
   dismissUndoToast: () => void
   dismissSaveError: () => void
   setHighlightedUnit: (subjectId: string, unitId: string | null) => void
+  setPendingCurveUnit: (subjectId: string, unitId: string | null) => void
   clearSweepEvent: () => void
   replaceAllData: (data: PersistedData) => void
   resetAllData: () => void
@@ -212,6 +228,22 @@ function toSaveErrorMessage(error: unknown): string {
   return 'Could not save changes to browser storage. Export a JSON backup.'
 }
 
+let autoBackupTimer = 0
+function scheduleAutoBackup(serialized: string): void {
+  if (typeof window === 'undefined') return
+  window.clearTimeout(autoBackupTimer)
+  autoBackupTimer = window.setTimeout(() => {
+    try {
+      const parsed = JSON.parse(serialized) as { state?: PersistedData }
+      if (parsed?.state) {
+        void saveAutoBackupSnapshot(parsed.state)
+      }
+    } catch {
+      // ignore backup snapshot parse error
+    }
+  }, 350)
+}
+
 const safeLocalStorage: StateStorage = {
   getItem: (name: string): string | null => {
     if (storageBlocked || typeof window === 'undefined') return null
@@ -230,7 +262,10 @@ const safeLocalStorage: StateStorage = {
     if (name === STORAGE_KEY && value === lastSeenRaw) return
     try {
       window.localStorage.setItem(name, value)
-      if (name === STORAGE_KEY) lastSeenRaw = value
+      if (name === STORAGE_KEY) {
+        lastSeenRaw = value
+        scheduleAutoBackup(value)
+      }
       if (bootSaveError !== null) {
         bootSaveError = null
         queueMicrotask(() => {
@@ -263,12 +298,12 @@ const safeLocalStorage: StateStorage = {
   },
 }
 
-function applyThemeToDocument(_theme: ThemeMode): void {
+function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', 'light')
+  document.documentElement.setAttribute('data-theme', theme)
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', '#F6F8FF')
+    meta.setAttribute('content', theme === 'dark' ? '#0B1120' : '#F2F5FC')
   }
 }
 
@@ -363,6 +398,8 @@ export const useTrackerStore = create<TrackerState>()(
       undoToast: null,
       sweepEvent: null,
       highlightedUnit: null,
+      pendingCurveUnit: null,
+      soundMuted: isSoundMuted(),
       hydratedFromSeed: false,
 
       toggleTick: (subjectId, unitId, column) => {
@@ -383,15 +420,29 @@ export const useTrackerStore = create<TrackerState>()(
           const wasCompleteBefore =
             column !== 'pyqs' && isRingComplete(subject, column)
 
+          const nowMs = Date.now()
           const nextSubjects = state.subjects.map((s) => {
             if (s.id !== subjectId) return s
             return {
               ...s,
-              units: s.units.map((u) =>
-                u.id === unitId
-                  ? { ...u, [column]: true, lastTouched: today }
-                  : u,
-              ),
+              units: s.units.map((u) => {
+                if (u.id !== unitId) return u
+                if (column === 'pyqs') {
+                  return {
+                    ...u,
+                    pyqs: true,
+                    lastTouched: today,
+                    pyqsTimestamp: nowMs,
+                  }
+                }
+                const prevLog = getNormalizedRevisionLog(u)
+                return {
+                  ...u,
+                  [column]: true,
+                  lastTouched: today,
+                  revisionLog: [...prevLog, { stage: column, timestamp: nowMs }],
+                }
+              }),
             }
           })
 
@@ -428,6 +479,11 @@ export const useTrackerStore = create<TrackerState>()(
           }
         }
         const previousLastTouched = unit.lastTouched
+        const previousRevisionLog = unit.revisionLog
+          ? [...unit.revisionLog]
+          : undefined
+        const previousPyqsTimestamp = unit.pyqsTimestamp ?? null
+        const clearedSet = new Set(toClear)
 
         const nextSubjects = state.subjects.map((s) => {
           if (s.id !== subjectId) return s
@@ -439,8 +495,17 @@ export const useTrackerStore = create<TrackerState>()(
               for (const col of toClear) {
                 updated[col] = false
               }
+              if (Array.isArray(updated.revisionLog)) {
+                updated.revisionLog = updated.revisionLog.filter(
+                  (entry) => !clearedSet.has(entry.stage),
+                )
+              }
+              if (clearedSet.has('pyqs')) {
+                updated.pyqsTimestamp = null
+              }
               if (!unitHasAnyTick(updated)) {
                 updated.lastTouched = null
+                updated.revisionLog = []
               }
               return updated
             }),
@@ -470,6 +535,8 @@ export const useTrackerStore = create<TrackerState>()(
               unitId,
               restoredColumns,
               previousLastTouched,
+              previousRevisionLog,
+              previousPyqsTimestamp,
             },
           },
         })
@@ -484,7 +551,12 @@ export const useTrackerStore = create<TrackerState>()(
         if (!subject || !unit || !unit.studied) return
 
         const today = getTodayLocal()
+        const nowMs = Date.now()
         const previousLastTouched = unit.lastTouched
+        const previousRevisionLog = unit.revisionLog
+          ? [...unit.revisionLog]
+          : undefined
+        const highestStage = getHighestRevisionStage(unit) ?? 'studied'
 
         set({
           subjects: state.subjects.map((s) =>
@@ -492,9 +564,18 @@ export const useTrackerStore = create<TrackerState>()(
               ? s
               : {
                   ...s,
-                  units: s.units.map((u) =>
-                    u.id === unitId ? { ...u, lastTouched: today } : u,
-                  ),
+                  units: s.units.map((u) => {
+                    if (u.id !== unitId) return u
+                    const prevLog = getNormalizedRevisionLog(u)
+                    return {
+                      ...u,
+                      lastTouched: today,
+                      revisionLog: [
+                        ...prevLog,
+                        { stage: highestStage, timestamp: nowMs },
+                      ],
+                    }
+                  }),
                 },
           ),
           lastSavedAt: new Date().toISOString(),
@@ -506,6 +587,7 @@ export const useTrackerStore = create<TrackerState>()(
               subjectId,
               unitId,
               previousLastTouched,
+              previousRevisionLog,
             },
           },
         })
@@ -529,6 +611,10 @@ export const useTrackerStore = create<TrackerState>()(
         if (!nextColumn) return
 
         const previousLastTouched = unit.lastTouched
+        const previousRevisionLog = unit.revisionLog
+          ? [...unit.revisionLog]
+          : undefined
+        const nowMs = Date.now()
         const wasCompleteBefore = isRingComplete(subject, nextColumn)
 
         const nextSubjects = state.subjects.map((s) =>
@@ -536,11 +622,19 @@ export const useTrackerStore = create<TrackerState>()(
             ? s
             : {
                 ...s,
-                units: s.units.map((u) =>
-                  u.id === unitId
-                    ? { ...u, [nextColumn]: true, lastTouched: today }
-                    : u,
-                ),
+                units: s.units.map((u) => {
+                  if (u.id !== unitId) return u
+                  const prevLog = getNormalizedRevisionLog(u)
+                  return {
+                    ...u,
+                    [nextColumn]: true,
+                    lastTouched: today,
+                    revisionLog: [
+                      ...prevLog,
+                      { stage: nextColumn, timestamp: nowMs },
+                    ],
+                  }
+                }),
               },
         )
         const nextSubject = nextSubjects.find((s) => s.id === subjectId)
@@ -570,9 +664,32 @@ export const useTrackerStore = create<TrackerState>()(
               unitId,
               column: nextColumn,
               previousLastTouched,
+              previousRevisionLog,
             },
           },
         })
+      },
+
+      markUnitRevisedNow: (subjectId, unitId) => {
+        if (!reconcileFromDisk()) return
+        const state = get()
+        if (state.loadError) return
+        const subject = state.subjects.find((s) => s.id === subjectId)
+        const unit = subject?.units.find((u) => u.id === unitId)
+        if (!subject || !unit) return
+        const today = getTodayLocal()
+        const schedule = getUnitRevisionSchedule(
+          unit,
+          today,
+          subject.examDate,
+          state.firstExamDate,
+        )
+        const nextColumn = getNextStepColumn(unit, schedule.nextRevision)
+        if (nextColumn) {
+          get().advanceUnitStep(subjectId, unitId)
+        } else {
+          get().reviseUnitToday(subjectId, unitId)
+        }
       },
 
       setUnitConfidence: (subjectId, unitId, confidence) => {
@@ -730,6 +847,12 @@ export const useTrackerStore = create<TrackerState>()(
         get().setTheme(next)
       },
 
+      toggleSoundMuted: () => {
+        const next = !get().soundMuted
+        setSoundMuted(next)
+        set({ soundMuted: next })
+      },
+
       recordBackup: () => {
         if (!reconcileFromDisk()) return
         if (get().loadError) return
@@ -759,6 +882,12 @@ export const useTrackerStore = create<TrackerState>()(
                 ) {
                   updated.lastTouched = payload.previousLastTouched
                 }
+                if (payload.previousRevisionLog !== undefined) {
+                  updated.revisionLog = payload.previousRevisionLog
+                }
+                if (payload.previousPyqsTimestamp !== undefined) {
+                  updated.pyqsTimestamp = payload.previousPyqsTimestamp
+                }
                 return updated
               }),
             }
@@ -779,7 +908,13 @@ export const useTrackerStore = create<TrackerState>()(
               ...s,
               units: s.units.map((u) =>
                 u.id === payload.unitId
-                  ? { ...u, lastTouched: payload.previousLastTouched }
+                  ? {
+                      ...u,
+                      lastTouched: payload.previousLastTouched,
+                      ...(payload.previousRevisionLog !== undefined
+                        ? { revisionLog: payload.previousRevisionLog }
+                        : {}),
+                    }
                   : u,
               ),
             }
@@ -803,6 +938,9 @@ export const useTrackerStore = create<TrackerState>()(
                 const updated: UnitRecord = { ...u }
                 for (const col of toClear) updated[col] = false
                 updated.lastTouched = payload.previousLastTouched
+                if (payload.previousRevisionLog !== undefined) {
+                  updated.revisionLog = payload.previousRevisionLog
+                }
                 return updated
               }),
             }
@@ -837,6 +975,10 @@ export const useTrackerStore = create<TrackerState>()(
       setHighlightedUnit: (subjectId, unitId) =>
         set({
           highlightedUnit: unitId ? { subjectId, unitId } : null,
+        }),
+      setPendingCurveUnit: (subjectId, unitId) =>
+        set({
+          pendingCurveUnit: unitId ? { subjectId, unitId } : null,
         }),
       clearSweepEvent: () => set({ sweepEvent: null }),
 

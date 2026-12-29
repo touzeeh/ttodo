@@ -77,3 +77,24 @@ export function getSemesterAccent(
 ): string {
   return SEMESTER_ACCENTS[semester][theme]
 }
+
+const LIGHT_TINTS: Record<string, string> = {
+  'data-structures': '#EAF5FB',
+  'discrete-maths': '#F0EAF8',
+  oopm: '#E8F5EF',
+  'digital-system': '#FBF0E8',
+  eees: '#FAEDEF',
+  bcem: '#EBEFFB',
+  'maths-2': '#E9F5F5',
+  'engineering-physics': '#FBF5E9',
+  bme: '#F7EBF5',
+  bce: '#EEF4E7',
+}
+
+export function getSubjectSurfaceTint(subjectId: string, theme: ThemeMode): string {
+  const accent = getSubjectAccent(subjectId, theme)
+  if (theme === 'dark') {
+    return `color-mix(in srgb, ${accent} 18%, #141E34)`
+  }
+  return LIGHT_TINTS[subjectId] ?? '#EEF2F8'
+}

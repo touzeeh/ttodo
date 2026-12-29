@@ -6,6 +6,7 @@ import {
   type ThemeMode,
   type UnitRecord,
 } from '../types/tracker'
+import { synthesizeRevisionLogForUnit } from '../utils/forgettingCurve'
 
 const MID_DEC_2026 = '2026-12-15'
 const EARLY_DEC_2026 = '2026-12-05'
@@ -48,7 +49,7 @@ function makeUnits(subjectId: string, config: UnitSeedConfig = {}): UnitRecord[]
         ? MID_DEC_2026
         : null
 
-    return {
+    const baseUnit: UnitRecord = {
       id: `${subjectId}-u${num}`,
       name: `Unit ${num}`,
       studied,
@@ -60,6 +61,11 @@ function makeUnits(subjectId: string, config: UnitSeedConfig = {}): UnitRecord[]
       pyqs,
       confidence: config.confidence ?? 'ok',
       lastTouched,
+    }
+    return {
+      ...baseUnit,
+      revisionLog: synthesizeRevisionLogForUnit(baseUnit),
+      pyqsTimestamp: null,
     }
   })
 }

@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, Check, Lock, Plus } from 'lucide-react'
+import { ArrowLeft, Activity, Lock, LockOpen, Plus } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import {
@@ -10,8 +10,8 @@ import {
   isSubjectExamUrgent,
 } from '../lib/metrics'
 import { getUnitRevisionSchedule } from '../lib/revision-schedule'
-import { getSubjectAccent } from '../lib/subject-colors'
-import { getSubjectBgTint, getSubjectImage } from '../lib/subject-media'
+import { playTickSound, playUnlockChime } from '../lib/sound'
+import { getSubjectAccent, getSubjectSurfaceTint } from '../lib/subject-colors'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
   RING_COLORS,
@@ -20,24 +20,32 @@ import {
   type TickColumn,
   type UnitRecord,
 } from '../types/tracker'
+import { getUnitRetentionMetrics } from '../utils/forgettingCurve'
 import { ConfettiBurst } from './ConfettiBurst'
 import { DateInputDMY } from './DateInputDMY'
 import { StatusBadge } from './StatusBadge'
+import { SubjectArtwork3D } from './SubjectArtwork3D'
+import { UnitCurveModal } from './UnitCurveModal'
 import { UnitRowMenu } from './UnitRowMenu'
 
 interface SubjectViewProps {
   subjectId: string
   today: string
+  nowMs: number
   onBack: () => void
 }
 
-function getTickColor(col: TickColumn, subjectAccent: string): {
+function getTickColor(col: TickColumn, subjectAccent: string, theme: 'light' | 'dark'): {
   bg: string
   checkColor: string
   border: string
 } {
   if (col === 'studied' || col === 'pyqs') {
-    return { bg: subjectAccent, checkColor: '#FFFFFF', border: subjectAccent }
+    return {
+      bg: subjectAccent,
+      checkColor: theme === 'dark' ? '#0B1120' : '#FFFFFF',
+      border: subjectAccent,
+    }
   }
   const color = RING_COLORS[col]
   const darkCheck = col === 'r1' || col === 'r2'
@@ -52,6 +60,7 @@ function TickCell({
   unit,
   column,
   subjectAccent,
+  theme,
   onToggle,
   onLockedAttempt,
   compactLabel,
@@ -59,6 +68,7 @@ function TickCell({
   unit: UnitRecord
   column: TickColumn
   subjectAccent: string
+  theme: 'light' | 'dark'
   onToggle: () => void
   onLockedAttempt: (message: string) => void
   compactLabel?: string
@@ -68,9 +78,25 @@ function TickCell({
   const unlocked = isCellUnlocked(unit, column)
   const reqLabel = getUnlockRequirementLabel(column)
   const colLabel = TICK_COLUMN_LABELS[column]
-  const { bg, checkColor, border } = getTickColor(column, subjectAccent)
-
+  const { bg, checkColor, border } = getTickColor(column, subjectAccent, theme)
   const locked = !checked && !unlocked
+
+  // Track padlock unlock transition & ripple pulse
+  const prevLockedRef = useRef(locked)
+  const [justUnlocked, setJustUnlocked] = useState(false)
+  const [rippleKey, setRippleKey] = useState(0)
+
+  useEffect(() => {
+    if (prevLockedRef.current && !locked) {
+      setJustUnlocked(true)
+      playUnlockChime()
+      const timer = window.setTimeout(() => setJustUnlocked(false), 480)
+      prevLockedRef.current = locked
+      return () => window.clearTimeout(timer)
+    }
+    prevLockedRef.current = locked
+  }, [locked])
+
   const unlockMessage = `Tick ${reqLabel} first to unlock ${colLabel} on ${unit.name}.`
 
   const ariaLabel = locked
@@ -88,6 +114,8 @@ function TickCell({
           onLockedAttempt(unlockMessage)
           return
         }
+        if (!prefersReducedMotion) setRippleKey((k) => k + 1)
+        playTickSound(!checked)
         onToggle()
       }}
       aria-label={ariaLabel}
@@ -96,7 +124,7 @@ function TickCell({
       className={cn(
         'btn-press relative inline-flex items-center justify-center rounded-xl transition-colors',
         compactLabel
-          ? 'min-h-[52px] w-full flex-col gap-1 border border-line bg-paper px-1.5 py-1.5'
+          ? 'min-h-[52px] w-full flex-col gap-1 border border-line bg-surface-subtle/45 px-1.5 py-1.5'
           : 'size-[44px]',
         locked
           ? 'opacity-70'
@@ -120,12 +148,41 @@ function TickCell({
         </span>
       ) : (
         <span
-          style={!checked ? { borderColor: border } : undefined}
+          style={
+            !checked
+              ? {
+                  borderColor: border,
+                  boxShadow: justUnlocked ? `0 0 14px ${border}88` : undefined,
+                }
+              : {
+                  boxShadow: `0 4px 12px -4px ${bg}AA`,
+                }
+          }
           className={cn(
-            'relative flex size-8 items-center justify-center overflow-hidden rounded-lg',
+            'relative flex size-8 items-center justify-center overflow-hidden rounded-lg transition-shadow duration-300',
             checked ? 'border border-transparent' : 'border-2 bg-surface',
+            justUnlocked && !prefersReducedMotion && 'unlock-shake',
           )}
         >
+          {rippleKey > 0 && !prefersReducedMotion && (
+            <span
+              key={rippleKey}
+              aria-hidden="true"
+              className="checkbox-ripple pointer-events-none absolute inset-0 rounded-full"
+              style={{ backgroundColor: `${bg}55` }}
+            />
+          )}
+
+          {justUnlocked && !checked && !prefersReducedMotion && (
+            <span
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+              style={{ color: border }}
+              aria-hidden="true"
+            >
+              <LockOpen className="size-3.5" strokeWidth={2.2} />
+            </span>
+          )}
+
           <motion.span
             initial={false}
             animate={{
@@ -141,23 +198,31 @@ function TickCell({
             className="pointer-events-none absolute inset-0"
             aria-hidden="true"
           />
-          <motion.span
-            initial={false}
-            animate={{
-              scale: checked ? 1 : 0.4,
-              opacity: checked ? 1 : 0,
-            }}
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 560, damping: 24 }
-            }
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-            style={{ color: checkColor }}
+
+          <svg
+            viewBox="0 0 24 24"
+            className="pointer-events-none relative z-10 size-[18px]"
+            fill="none"
             aria-hidden="true"
           >
-            <Check className="size-[18px]" strokeWidth={3} />
-          </motion.span>
+            <motion.path
+              d="M5 12.5 9.6 17 19 7"
+              stroke={checkColor}
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={false}
+              animate={{
+                pathLength: checked ? 1 : 0,
+                opacity: checked ? 1 : 0,
+              }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 420, damping: 26 }
+              }
+            />
+          </svg>
         </span>
       )}
     </button>
@@ -213,7 +278,7 @@ function EditableUnitName({
             onStopEdit()
           }
         }}
-        className="min-h-[44px] w-full min-w-[110px] rounded-xl border border-line-strong bg-paper px-3 text-sm font-medium text-ink"
+        className="min-h-[44px] w-full min-w-[110px] rounded-xl border border-line-strong bg-surface-subtle px-3 text-sm font-medium text-ink"
       />
     )
   }
@@ -235,11 +300,13 @@ function EditableUnitName({
   )
 }
 
-export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
+export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProps) {
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
+  const theme = useTrackerStore((s) => s.theme)
   const toggleTick = useTrackerStore((s) => s.toggleTick)
+  const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
   const renameUnit = useTrackerStore((s) => s.renameUnit)
   const addUnit = useTrackerStore((s) => s.addUnit)
   const removeUnit = useTrackerStore((s) => s.removeUnit)
@@ -249,9 +316,17 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
   const clearSweepEvent = useTrackerStore((s) => s.clearSweepEvent)
   const highlightedUnit = useTrackerStore((s) => s.highlightedUnit)
   const setHighlightedUnit = useTrackerStore((s) => s.setHighlightedUnit)
+  const pendingCurveUnit = useTrackerStore((s) => s.pendingCurveUnit)
+  const setPendingCurveUnit = useTrackerStore((s) => s.setPendingCurveUnit)
 
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null)
+  const [curveUnitId, setCurveUnitId] = useState<string | null>(null)
   const [lockNotice, setLockNotice] = useState<string | null>(null)
+  const activeCurveUnitId =
+    curveUnitId ??
+    (pendingCurveUnit && pendingCurveUnit.subjectId === subjectId
+      ? pendingCurveUnit.unitId
+      : null)
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(min-width: 768px)').matches
@@ -320,9 +395,8 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
     )
   }
 
-  const accent = getSubjectAccent(subject.id, 'light')
-  const tint = getSubjectBgTint(subject.id)
-  const image = getSubjectImage(subject.id)
+  const accent = getSubjectAccent(subject.id, theme)
+  const tint = getSubjectSurfaceTint(subject.id, theme)
   const daysUntilExam = getSubjectDaysUntilExam(subject, today)
   const isUrgent = isSubjectExamUrgent(subject, today)
   const activeConfettiNonce =
@@ -345,14 +419,14 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
         Home
       </button>
 
-      {/* Picture banner expanding smoothly from Home card picture */}
+      {/* Frosted glass banner with shared 3D artwork transition */}
       <section
-        className="mt-2 overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_4px_18px_-8px_rgba(20,33,61,0.12)]"
+        className="bento-glass group mt-2 overflow-hidden rounded-3xl"
       >
         <div
           className="grid gap-5 p-4 sm:p-6 md:grid-cols-[260px_1fr] md:items-center md:gap-7"
           style={{
-            background: `linear-gradient(120deg, ${tint} 0%, #FFFFFF 64%)`,
+            background: `linear-gradient(125deg, ${tint} 0%, transparent 66%)`,
           }}
         >
           <motion.div
@@ -360,23 +434,21 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                : { type: 'spring', stiffness: 320, damping: 32 }
             }
             className="aspect-[360/220] w-full overflow-hidden rounded-2xl border border-line shadow-sm"
-            style={{ backgroundColor: tint }}
           >
-            <img
-              src={image}
-              alt={`${subject.name} illustration`}
-              className="block h-full w-full object-cover"
-            />
+            <SubjectArtwork3D subjectId={subject.id} theme={theme} />
           </motion.div>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-muted">
               <span
-                className="rounded-full px-2.5 py-0.5 text-white"
-                style={{ backgroundColor: accent }}
+                className="rounded-full px-2.5 py-0.5"
+                style={{
+                  backgroundColor: accent,
+                  color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
+                }}
               >
                 Semester {subject.semester}
               </span>
@@ -422,10 +494,11 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                 className="h-3 min-w-[140px] max-w-[260px] flex-1 overflow-hidden rounded-full bg-track"
               >
                 <div
-                  className="glide-bar h-full w-full rounded-full"
+                  className="liquid-shimmer glide-bar relative h-full w-full overflow-hidden rounded-full"
                   style={{
                     backgroundColor: accent,
                     transform: `scaleX(${progress.examReadyPercent / 100})`,
+                    boxShadow: theme === 'dark' ? `0 0 12px ${accent}99` : undefined,
                   }}
                 />
               </div>
@@ -489,8 +562,10 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                           : { type: 'spring', stiffness: 540, damping: 32 }
                       }
                       className={cn(
-                        'size-6 rounded-full bg-white shadow-sm',
-                        subject.inEndSems ? 'ml-auto' : 'mr-auto',
+                        'size-6 rounded-full shadow-sm',
+                        subject.inEndSems
+                          ? 'ml-auto bg-[var(--ink-inverse)]'
+                          : 'mr-auto bg-white',
                       )}
                     />
                   </span>
@@ -505,7 +580,7 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
         <div
           role="status"
           aria-live="polite"
-          className="mt-4 flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm font-medium text-ink shadow-sm"
+          className="bento-glass mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
         >
           <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
           <span>{lockNotice}</span>
@@ -515,15 +590,15 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
       {/* Units section */}
       <section className="mt-5" aria-label={`${subject.name} units`}>
         {subject.units.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-ink-muted">
+          <div className="bento-glass rounded-2xl px-6 py-12 text-center text-sm text-ink-muted">
             No units yet. Add a unit below to start tracking.
           </div>
         ) : isDesktop ? (
           /* DESKTOP / TABLET TABLE (md+) */
-          <div className="overflow-x-auto rounded-3xl border border-line bg-surface shadow-[0_4px_18px_-8px_rgba(20,33,61,0.08)]">
+          <div className="bento-glass overflow-x-auto rounded-3xl">
             <table className="w-full table-auto border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-line bg-surface-subtle text-xs font-semibold text-ink">
+                <tr className="border-b border-line bg-surface-subtle/80 text-xs font-semibold text-ink">
                   <th scope="col" className="w-[240px] max-w-[260px] px-4 py-3 text-left">
                     Unit
                   </th>
@@ -552,6 +627,9 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                     Status
                   </th>
                   <th scope="col" className="px-3 py-3 text-left">
+                    Curve
+                  </th>
+                  <th scope="col" className="px-3 py-3 text-left">
                     Next revision
                   </th>
                   <th scope="col" className="w-[52px] px-1 py-3 text-center">
@@ -576,7 +654,7 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                         else rowRefs.current.delete(unit.id)
                       }}
                       className={cn(
-                        'transition-colors hover:bg-paper/60',
+                        'transition-colors hover:bg-surface-subtle/40',
                         isHighlighted && 'bg-surface-subtle/80',
                       )}
                     >
@@ -605,6 +683,7 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                             unit={unit}
                             column={col}
                             subjectAccent={accent}
+                            theme={theme}
                             onToggle={() => {
                               setLockNotice(null)
                               toggleTick(subject.id, unit.id, col)
@@ -621,11 +700,42 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                         />
                       </td>
 
+                      <td className="px-3 py-2 align-middle">
+                        {(() => {
+                          const m = getUnitRetentionMetrics(unit, nowMs)
+                          const retLabel = unit.studied
+                            ? `${Math.round(m.retentionPercent)}%`
+                            : '0%'
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setCurveUnitId(unit.id)}
+                              aria-label={`View forgetting curve for ${unit.name} (${retLabel})`}
+                              className="btn-press inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-line bg-surface-subtle/60 px-2.5 text-xs font-semibold text-ink tabular-nums hover:border-line-strong"
+                            >
+                              <Activity
+                                className="size-3.5"
+                                style={{
+                                  color:
+                                    m.tier === 'critical'
+                                      ? '#EF4444'
+                                      : m.tier === 'due-soon'
+                                        ? '#F59E0B'
+                                        : accent,
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span>{retLabel}</span>
+                            </button>
+                          )
+                        })()}
+                      </td>
+
                       <td className="px-3 py-2 align-middle text-sm font-medium tabular-nums">
                         <span
                           className={cn(
                             schedule.isDone
-                              ? 'font-semibold text-[#126038]'
+                              ? 'badge-done-text font-semibold text-[#126038]'
                               : 'text-ink',
                           )}
                         >
@@ -665,8 +775,8 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                     else rowRefs.current.delete(unit.id)
                   }}
                   className={cn(
-                    'rounded-2xl border border-line bg-surface p-3.5 shadow-[0_2px_10px_-6px_rgba(20,33,61,0.12)]',
-                    isHighlighted && 'ring-2 ring-ink',
+                    'bento-glass rounded-2xl p-3.5',
+                    isHighlighted && 'ring-2 ring-[var(--focus-ring)]',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -691,16 +801,33 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                   </div>
 
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-2 text-xs">
-                    <StatusBadge
-                      status={schedule.status}
-                      label={schedule.statusLabel}
-                    />
+                    <div className="flex items-center gap-2">
+                      <StatusBadge
+                        status={schedule.status}
+                        label={schedule.statusLabel}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setCurveUnitId(unit.id)}
+                        aria-label={`View forgetting curve for ${unit.name}`}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-line bg-surface-subtle/65 px-2 text-[11px] font-semibold text-ink tabular-nums"
+                      >
+                        <Activity className="size-3" aria-hidden="true" />
+                        <span>
+                          {unit.studied
+                            ? `${Math.round(getUnitRetentionMetrics(unit, nowMs).retentionPercent)}%`
+                            : '0%'}
+                        </span>
+                      </button>
+                    </div>
                     <span className="font-medium text-ink-muted tabular-nums">
                       Next revision:{' '}
                       <strong
                         className={cn(
                           'font-semibold',
-                          schedule.isDone ? 'text-[#126038]' : 'text-ink',
+                          schedule.isDone
+                            ? 'badge-done-text text-[#126038]'
+                            : 'text-ink',
                         )}
                       >
                         {schedule.nextRevisionLabel}
@@ -715,6 +842,7 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
                         unit={unit}
                         column={col}
                         subjectAccent={accent}
+                        theme={theme}
                         compactLabel={TICK_COLUMN_LABELS[col]}
                         onToggle={() => {
                           setLockNotice(null)
@@ -737,7 +865,7 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
               const id = addUnit(subject.id)
               if (id) setEditingUnitId(id)
             }}
-            className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink shadow-sm hover:bg-surface-subtle"
+            className="bento-glass btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
           >
             <Plus className="size-4" aria-hidden="true" />
             Add unit
@@ -748,6 +876,24 @@ export function SubjectView({ subjectId, today, onBack }: SubjectViewProps) {
           </p>
         </div>
       </section>
+
+      <UnitCurveModal
+        open={activeCurveUnitId !== null}
+        subjectName={subject.name}
+        accent={accent}
+        theme={theme}
+        unit={subject.units.find((u) => u.id === activeCurveUnitId) ?? null}
+        nowMs={nowMs}
+        onClose={() => {
+          setCurveUnitId(null)
+          if (pendingCurveUnit?.subjectId === subjectId) {
+            setPendingCurveUnit(subjectId, null)
+          }
+        }}
+        onReviseDone={() => {
+          if (activeCurveUnitId) markUnitRevisedNow(subject.id, activeCurveUnitId)
+        }}
+      />
     </div>
   )
 }

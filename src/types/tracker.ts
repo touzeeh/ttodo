@@ -4,6 +4,13 @@ export type ConfidenceLevel = 'weak' | 'ok' | 'strong'
 
 export type RevisionKey = 'r1' | 'r2' | 'r3' | 'r4' | 'r5'
 
+export type RevisionStage = 'studied' | RevisionKey
+
+export interface RevisionLogEntry {
+  stage: RevisionStage
+  timestamp: number
+}
+
 export type TickColumn = 'studied' | RevisionKey | 'pyqs'
 
 export type ThemeMode = 'light' | 'dark'
@@ -22,6 +29,8 @@ export interface UnitRecord {
   pyqs: boolean
   confidence: ConfidenceLevel
   lastTouched: string | null
+  revisionLog?: RevisionLogEntry[]
+  pyqsTimestamp?: number | null
 }
 
 export interface SubjectRecord {
@@ -55,7 +64,7 @@ export interface StorageLoadError {
 }
 
 export const STORAGE_KEY = 'btech-revision-tracker-data'
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 export const BACKUP_APP_ID = 'revision-tracker'
 export const DEFAULT_FIRST_EXAM_DATE = '2027-01-15'
 export const BACKUP_REMINDER_DAYS = 7

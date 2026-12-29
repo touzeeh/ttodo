@@ -5,7 +5,9 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { loadLatestAutoBackup, type AutoBackupRecord } from '../lib/backup-db'
 import { formatShortDate, formatTimeShort, getBackupStatus } from '../lib/dates'
 import {
   createBackupPayload,
@@ -22,9 +24,24 @@ import { ResetDialog } from './ResetDialog'
 
 interface DataViewProps {
   today: string
+  nowMs?: number
 }
 
-export function DataView({ today }: DataViewProps) {
+function formatSavedAgo(iso: string | null, nowMs?: number): string {
+  if (!iso) return 'Saved locally'
+  if (nowMs === undefined) {
+    const t = formatTimeShort(iso)
+    return t ? `Saved at ${t}` : 'Saved locally'
+  }
+  const diffSec = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000))
+  if (diffSec < 45) return 'Last saved: just now'
+  if (diffSec < 3600) return `Last saved: ${Math.floor(diffSec / 60)}m ago`
+  const t = formatTimeShort(iso)
+  return t ? `Saved at ${t}` : 'Saved locally'
+}
+
+export function DataView({ today, nowMs }: DataViewProps) {
+  const prefersReducedMotion = useReducedMotion()
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
   const subjects = useTrackerStore((s) => s.subjects)
   const theme = useTrackerStore((s) => s.theme)
@@ -49,8 +66,19 @@ export function DataView({ today }: DataViewProps) {
   } | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetNotice, setResetNotice] = useState<string | null>(null)
+  const [autoBackup, setAutoBackup] = useState<AutoBackupRecord | null>(null)
 
-  const lastSavedLabel = formatTimeShort(lastSavedAt)
+  useEffect(() => {
+    let alive = true
+    void loadLatestAutoBackup().then((rec) => {
+      if (alive) setAutoBackup(rec)
+    })
+    return () => {
+      alive = false
+    }
+  }, [lastSavedAt])
+
+  const lastSavedLabel = formatSavedAgo(lastSavedAt, nowMs)
   const backupStatus = getBackupStatus(lastBackupAt, today, BACKUP_REMINDER_DAYS)
 
   const handleExport = () => {
@@ -118,7 +146,13 @@ export function DataView({ today }: DataViewProps) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10"
+    >
+      <div className="bento-glass rounded-3xl p-5 sm:p-8">
       <header className="border-b border-line pb-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Data &amp; Backup
@@ -154,7 +188,7 @@ export function DataView({ today }: DataViewProps) {
             ) : (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
                 <CheckCircle2 className="size-4 text-ink-muted" aria-hidden="true" />
-                {lastSavedLabel ? `Saved at ${lastSavedLabel}` : 'Saved locally'}
+                {lastSavedLabel}
               </span>
             )}
           </div>
@@ -163,6 +197,23 @@ export function DataView({ today }: DataViewProps) {
             {backupStatus.needsReminder &&
               ' — it has been a week since your last export. Consider saving a fresh copy.'}
           </p>
+          {autoBackup && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle/50 px-3.5 py-2.5 text-xs">
+              <span className="text-ink-muted tabular-nums">
+                Rolling auto-backup snapshot saved in IndexedDB ({formatTimeShort(autoBackup.savedAt) ?? 'recent'}).
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  replaceAllData(autoBackup.data)
+                  setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
+                }}
+                className="btn-press min-h-[36px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
+              >
+                Recover snapshot
+              </button>
+            </div>
+          )}
         </section>
 
         {/* First exam date */}
@@ -329,6 +380,7 @@ export function DataView({ today }: DataViewProps) {
           setResetNotice('All progress has been reset to 0%.')
         }}
       />
-    </div>
+      </div>
+    </motion.div>
   )
 }
