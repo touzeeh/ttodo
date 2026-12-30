@@ -1,15 +1,20 @@
 # T TO DO
 
-Local-first exam revision tracker for B.Tech CSE end-sem preparation. Bright, light-only interface (`#F6F8FF` background, `#14213D` text) with matching local SVG subject illustrations, automatic revision scheduling, and zero backend or login. The `localStorage` key (`btech-revision-tracker-data`) and backup format identifier stay unchanged so existing saved ticks and older backups continue to load seamlessly.
+Exam revision tracker for B.Tech CSE end-sem preparation, powered by an Ebbinghaus forgetting-curve engine, motion micro-interactions, light/dark themes, offline PWA persistence, and optional **Supabase Auth + cross-browser cloud sync**.
+
+The `localStorage` key (`btech-revision-tracker-data`), backup format identifier, and versioned schema (`v4`) stay backward-compatible so existing saved ticks and older backups migrate cleanly without loss.
 
 ## Features
 
-- **Home**: Countdown (`X days left`) with one colourful overall progress bar, **Today** (up to 5 priority units with one-tap next-step buttons like `Mark studied` / `Finish R1`–`R5` and **Undo**), and **Semester 3** / **Semester 2** picture cards showing `% ready`, progress bar, and next revision date.
-- **Automatic Schedule & Status**:
-  - Next revision spacing: after `Studied` **1 day**, `R1` **3 days**, `R2` **5 days**, `R3` **7 days**, `R4` **10 days**, capped at the day before that subject's exam (default `15 Jan 2027`). Past dates display **Today**; all five revisions done shows **Done**.
-  - Automatic status: unstudied = **Not started**, `Studied` only = **Weak**, `R1`–`R4` = **OK**, all five (`R1`–`R5`) = **Strong**.
-- **Subject Page**: Matching illustration banner expanding from the Home card, `% ready` bar, `dd/mm/yyyy` exam date, **In end-sems** switch, sequential unlock checklist (`R1` after `Studied`, `R2` after `R1`, …, `PYQs` after `Studied`), cascade unticking with **Undo**, inline renaming, row action menu (`Rename unit` / `Delete unit` with confirmation), confetti on completing a full revision, and stacked unit card blocks on phones (no sideways scrolling).
-- **Progress & Data Safety**: Weakest-first progress overview with filters (`All`, `Not started`, `Weak`, `Untouched 7+ days`), versioned schema (`v3`) with migrations (`v0 → v1 → v2 → v3`), corruption recovery screen, multi-tab sync, validated JSON export/import with 7-day backup reminder, `RESET`-guarded reset, and offline PWA support.
+- **Home**: Animated countdown (`OdometerNumber`), liquid-shimmer progress bar, daily goal & streak tracker, `Up next` urgent revision strip with quick `Revise Done` + datetime picker, `Focus Timer` (`25m`/`50m`/`5m`), and Semester 3 / Semester 2 `TiltCard3D` subject cards with Z-axis parallax SVG illustrations.
+- **Revise Queue**: Slide-over urgency queue sorted by forgetting-curve retention and days to exam, with radar pulse dots on `< 60%` critical units, search, semester filter, and instant `Undo`.
+- **Subject Page**: Shared-element header transition, sequential unlock checklist (`Studied` → `R1`–`R5`) with SVG path checkmark draw + ripple and padlock shake-to-unlock morph, inline renaming, row action menu (`Rename` / `Delete` with `Undo`), per-unit forgetting curve modal (sawtooth history, forecast, revision edit/delete, notes), CSV export, and stacked mobile unit blocks.
+- **Progress Tab**: Animated 10-axis **Subject Radar Polygon Bloom**, diagonal **12-Week Study Heatmap Wave** (`84` days), streak counts, and subject readiness rankings.
+- **Cloud Sync & Data Safety**:
+  - Optional Supabase Login, Signup, Email Confirmation Resend, and Password Reset (`/login`, `/signup`) backed by Row-Level Security (`public.user_tracker_state`).
+  - Automatic restore on sign-in in a new browser, `650ms` debounced cloud pushes, and offline local-first fallback (`"Continue without account"`).
+  - Bulk Exam Timetable editor, validated JSON export/import, CSV export, print view, `RESET`-guarded reset, Rolling IndexedDB auto-backup snapshot, and corruption recovery screen.
+- **Animations & Themes**: Ambient cursor/scroll mesh background, `layoutId` navbar pill, Sun ↔ Moon SVG morph toggle, `Ctrl+K` / `Cmd+K` Command Palette, and full `prefers-reduced-motion` support.
 
 ## Commands
 
@@ -26,4 +31,6 @@ npm run check      # Run types, lint, unit tests, production build, and Playwrig
 
 ## Deploying on Vercel
 
-Push this repository and import it in Vercel (preset **Vite**, build command `npm run build`, output directory `dist`). `vercel.json` handles SPA routing and excludes PWA assets (`sw.js`, `manifest.webmanifest`, icons) from HTML rewrites.
+Push to GitHub and import the repository in Vercel (preset **Vite**, build command `npm run build`, output directory `dist`). `vercel.json` handles SPA routing and excludes PWA assets (`sw.js`, `manifest.webmanifest`, icons) from HTML rewrites.
+
+Public Supabase client defaults are wired in `src/lib/supabase.ts` so Vercel works out of the box; set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel Environment Variables if you ever point to a different Supabase project (see `.env.example`).

@@ -1,33 +1,39 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, CheckCircle2, Cloud, Eye, EyeOff, Loader2, Lock } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Cloud, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { cn } from '../lib/cn'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
-type AuthMode = 'login' | 'signup' | 'forgot'
+type AuthMode = 'login' | 'signup' | 'forgot' | 'recovery'
 
 interface AuthViewProps {
   initialMode: 'login' | 'signup'
+  isPasswordRecovery?: boolean
   userEmail: string | null
   onNavigate: (path: string) => void
+  onRecoveryComplete?: () => void
   onAuthSuccess?: () => void
 }
 
 export function AuthView({
   initialMode,
+  isPasswordRecovery = false,
   userEmail,
   onNavigate,
+  onRecoveryComplete,
   onAuthSuccess,
 }: AuthViewProps) {
   const prefersReducedMotion = useReducedMotion()
   const emailId = useId()
   const passwordId = useId()
 
-  const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [mode, setMode] = useState<AuthMode>(isPasswordRecovery ? 'recovery' : initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [canResendEmail, setCanResendEmail] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
@@ -35,6 +41,7 @@ export function AuthView({
     setMode(next)
     setErrorMsg(null)
     setSuccessMsg(null)
+    setCanResendEmail(null)
     if (next === 'login' || next === 'signup') {
       if (typeof window !== 'undefined') {
         const targetPath = next === 'login' ? '/login' : '/signup'
@@ -45,10 +52,65 @@ export function AuthView({
     }
   }
 
+  const handleResendConfirmation = async () => {
+    const targetEmail = (canResendEmail ?? email).trim()
+    if (!targetEmail || !supabase) return
+    setResending(true)
+    setErrorMsg(null)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: targetEmail,
+        options: {
+          emailRedirectTo:
+            typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
+        },
+      })
+      if (error) {
+        setErrorMsg(error.message)
+      } else {
+        setSuccessMsg(`Confirmation email resent to ${targetEmail}. Check your inbox and spam folder.`)
+      }
+    } catch {
+      setErrorMsg('Network error while resending confirmation email.')
+    } finally {
+      setResending(false)
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
     setSuccessMsg(null)
+    setCanResendEmail(null)
+
+    if (!supabase) {
+      setErrorMsg('Cloud sync is not configured for this build.')
+      return
+    }
+
+    if (mode === 'recovery') {
+      if (password.length < 6) {
+        setErrorMsg('New password must be at least 6 characters.')
+        return
+      }
+      setBusy(true)
+      try {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) {
+          setErrorMsg(error.message)
+        } else {
+          setSuccessMsg('Password updated! Redirecting you home...')
+          onRecoveryComplete?.()
+          window.setTimeout(() => onNavigate('/'), 600)
+        }
+      } catch {
+        setErrorMsg('Network error while updating password.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
 
     const trimmedEmail = email.trim()
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
@@ -57,10 +119,6 @@ export function AuthView({
     }
     if (mode !== 'forgot' && password.length < 6) {
       setErrorMsg('Password must be at least 6 characters.')
-      return
-    }
-    if (!supabase) {
-      setErrorMsg('Cloud sync is not configured for this build.')
       return
     }
 
@@ -72,7 +130,12 @@ export function AuthView({
           password,
         })
         if (error) {
-          setErrorMsg(error.message)
+          if (/email not confirmed/i.test(error.message)) {
+            setCanResendEmail(trimmedEmail)
+            setErrorMsg('Please confirm your email address before signing in. You can resend the link below.')
+          } else {
+            setErrorMsg(error.message)
+          }
         } else {
           setSuccessMsg('Signed in. Restoring your synced progress...')
           onAuthSuccess?.()
@@ -94,8 +157,9 @@ export function AuthView({
           onAuthSuccess?.()
           window.setTimeout(() => onNavigate('/'), 350)
         } else {
+          setCanResendEmail(trimmedEmail)
           setSuccessMsg(
-            'Account created! Check your email to confirm your address, then sign in here.',
+            'Account created! Check your email (and spam folder) to confirm your address, then sign in here.',
           )
         }
       } else {
@@ -106,7 +170,7 @@ export function AuthView({
         if (error) {
           setErrorMsg(error.message)
         } else {
-          setSuccessMsg('Password reset link sent. Check your inbox.')
+          setSuccessMsg('Password reset link sent. Check your inbox and spam folder.')
         }
       }
     } catch {
@@ -116,7 +180,7 @@ export function AuthView({
     }
   }
 
-  if (userEmail) {
+  if (userEmail && mode !== 'recovery') {
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-56px)] max-w-md flex-col justify-center px-4 py-12">
         <motion.div
@@ -182,16 +246,20 @@ export function AuthView({
                 ? 'Sign in to T TO DO'
                 : mode === 'signup'
                   ? 'Create your account'
-                  : 'Reset password'}
+                  : mode === 'recovery'
+                    ? 'Set a new password'
+                    : 'Reset password'}
             </h1>
             <p className="text-xs text-ink-muted">
-              Sign in once on any browser to sync all your progress.
+              {mode === 'recovery'
+                ? 'Enter a new password for your synced account.'
+                : 'Sign in once on any browser to sync all your progress.'}
             </p>
           </div>
         </div>
 
         {/* Mode switcher */}
-        {mode !== 'forgot' && (
+        {(mode === 'login' || mode === 'signup') && (
           <div className="mt-5 grid grid-cols-2 rounded-xl border border-line bg-surface-subtle/75 p-0.5">
             {(['login', 'signup'] as const).map((tab) => {
               const active = mode === tab
@@ -231,33 +299,35 @@ export function AuthView({
             role="alert"
             className="mt-4 rounded-xl border border-line-strong bg-surface-subtle px-3.5 py-2.5 text-xs text-ink"
           >
-            Cloud sync is not configured in this environment. You can continue using T TO DO
+            Cloud sync is unavailable right now. You can continue using T TO DO
             offline with local browser storage.
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-          <div>
-            <label htmlFor={emailId} className="mb-1.5 block text-xs font-medium text-ink">
-              Email address
-            </label>
-            <input
-              id={emailId}
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="min-h-[44px] w-full rounded-xl border border-line-strong bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-[var(--focus-ring)] focus:outline-none"
-            />
-          </div>
+          {mode !== 'recovery' && (
+            <div>
+              <label htmlFor={emailId} className="mb-1.5 block text-xs font-medium text-ink">
+                Email address
+              </label>
+              <input
+                id={emailId}
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-[var(--focus-ring)] focus:outline-none"
+              />
+            </div>
+          )}
 
           {mode !== 'forgot' && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label htmlFor={passwordId} className="block text-xs font-medium text-ink">
-                  Password
+                  {mode === 'recovery' ? 'New password' : 'Password'}
                 </label>
                 {mode === 'login' && (
                   <button
@@ -324,6 +394,22 @@ export function AuthView({
             )}
           </AnimatePresence>
 
+          {canResendEmail && (
+            <button
+              type="button"
+              onClick={() => void handleResendConfirmation()}
+              disabled={resending}
+              className="btn-press inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface-subtle px-3 text-xs font-medium text-ink hover:bg-track disabled:opacity-55"
+            >
+              {resending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Mail className="size-3.5" aria-hidden="true" />
+              )}
+              Resend confirmation email
+            </button>
+          )}
+
           <button
             type="submit"
             disabled={busy || !isSupabaseConfigured}
@@ -335,7 +421,9 @@ export function AuthView({
                 ? 'Sign in'
                 : mode === 'signup'
                   ? 'Create account'
-                  : 'Send reset link'}
+                  : mode === 'recovery'
+                    ? 'Update password'
+                    : 'Send reset link'}
             </span>
           </button>
 

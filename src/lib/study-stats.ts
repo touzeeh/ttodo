@@ -22,11 +22,14 @@ export function readDailyGoal(): number {
   }
 }
 
+export const PREFS_UPDATED_EVENT = 't-todo-prefs-updated'
+
 export function writeDailyGoal(goal: number): void {
   if (typeof window === 'undefined') return
   try {
     const clamped = Math.max(1, Math.min(30, Math.round(goal)))
     window.localStorage.setItem(DAILY_GOAL_KEY, String(clamped))
+    window.dispatchEvent(new Event(PREFS_UPDATED_EVENT))
   } catch {
     // ignore storage errors for preference
   }

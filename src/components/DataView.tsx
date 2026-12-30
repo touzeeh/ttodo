@@ -28,6 +28,7 @@ import {
   buildStudyChecklistCsv,
   DAILY_GOAL_OPTIONS,
   downloadTextFile,
+  PREFS_UPDATED_EVENT,
   readDailyGoal,
   writeDailyGoal,
 } from '../lib/study-stats'
@@ -100,6 +101,16 @@ export function DataView({
   const firstExamInputId = useId()
 
   const [dailyGoal, setDailyGoal] = useState<number>(() => readDailyGoal())
+
+  useEffect(() => {
+    const syncGoal = () => setDailyGoal(readDailyGoal())
+    window.addEventListener(PREFS_UPDATED_EVENT, syncGoal)
+    window.addEventListener('storage', syncGoal)
+    return () => {
+      window.removeEventListener(PREFS_UPDATED_EVENT, syncGoal)
+      window.removeEventListener('storage', syncGoal)
+    }
+  }, [])
   const [exportNotice, setExportNotice] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState<string | null>(null)
@@ -400,6 +411,7 @@ export function DataView({
                         onClick={() => {
                           setDailyGoal(opt)
                           writeDailyGoal(opt)
+                          onSyncNow?.()
                         }}
                         aria-pressed={active}
                         className={cn(
@@ -422,7 +434,10 @@ export function DataView({
                 </span>
                 <button
                   type="button"
-                  onClick={toggleSoundMuted}
+                  onClick={() => {
+                    toggleSoundMuted()
+                    onSyncNow?.()
+                  }}
                   aria-pressed={!soundMuted}
                   className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
                 >

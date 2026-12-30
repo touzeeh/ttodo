@@ -151,7 +151,7 @@ export function FocusTimerModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-[420px] rounded-2xl border border-line bg-surface p-6 shadow-2xl"
+            className="relative z-10 w-full max-w-[420px] rounded-2xl border border-line-strong bg-[var(--surface-solid)] p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -120,6 +120,7 @@ export default function App() {
 
   // Supabase Auth & cloud sync state
   const [authUser, setAuthUser] = useState<User | null>(null)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false)
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle')
   const [cloudError, setCloudError] = useState<string | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
@@ -217,6 +218,16 @@ export default function App() {
         setCloudStatus('idle')
         setCloudError(null)
         setLastSyncedAt(null)
+        setIsPasswordRecovery(false)
+        return
+      }
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true)
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          window.history.replaceState(null, '', '/login')
+        }
+        setRoute({ page: 'login' })
         return
       }
 
@@ -449,8 +460,11 @@ export default function App() {
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <AuthView
+                  key={`${route.page}-${isPasswordRecovery ? 'recovery' : 'std'}`}
                   initialMode={route.page}
+                  isPasswordRecovery={isPasswordRecovery}
                   userEmail={authUser?.email ?? null}
+                  onRecoveryComplete={() => setIsPasswordRecovery(false)}
                   onNavigate={(path) => navigate(path)}
                 />
               </motion.div>

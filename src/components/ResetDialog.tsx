@@ -110,7 +110,7 @@ export function ResetDialog({
                 : { opacity: 0, scale: 0.96, y: 6 }
             }
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-xl"
+            className="relative z-10 w-full max-w-md rounded-xl border border-line-strong bg-[var(--surface-solid)] p-6 shadow-xl"
           >
             <h2
               id={titleId}

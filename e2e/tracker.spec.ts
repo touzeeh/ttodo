@@ -180,9 +180,12 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
 
   await page.goto('/login', { waitUntil: 'networkidle' })
   await expect(page.getByRole('heading', { name: 'Sign in to T TO DO' })).toBeVisible()
+  await expect(page.getByText(/Cloud sync is (not configured|unavailable)/i)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true }).last()).toBeEnabled()
   await expect(page.getByRole('button', { name: /Continue without account/i })).toBeVisible()
   await tapOrClick(page, page.getByRole('button', { name: 'Create account', exact: true }), isMobile)
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await expect(page.getByText(/Cloud sync is (not configured|unavailable)/i)).toHaveCount(0)
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   )

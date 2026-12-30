@@ -129,7 +129,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                 }
                 style={{ top: coords.top, left: coords.left }}
                 className={cn(
-                  'fixed z-50 rounded-xl border border-line-strong bg-surface/95 p-1.5 shadow-xl backdrop-blur-xl',
+                  'fixed z-50 rounded-xl border border-line-strong bg-[var(--surface-solid)] p-1.5 shadow-xl',
                   confirming ? 'w-[236px]' : 'w-[168px]',
                 )}
               >

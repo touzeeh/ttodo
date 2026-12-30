@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check, ChevronDown, Timer } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { cn } from '../lib/cn'
 import { burstConfettiFromElement } from '../lib/confetti'
 import { formatShortDate, getBackupStatus } from '../lib/dates'
@@ -13,7 +13,7 @@ import {
   isSubjectExamUrgent,
 } from '../lib/metrics'
 import { playCelebrateChord } from '../lib/sound'
-import { getDailyStudySummary, readDailyGoal } from '../lib/study-stats'
+import { getDailyStudySummary, PREFS_UPDATED_EVENT, readDailyGoal } from '../lib/study-stats'
 import { getSubjectAccent, getSubjectSurfaceTint } from '../lib/subject-colors'
 import {
   formatRetentionPercent,
@@ -217,7 +217,17 @@ export function HomeView({
 
   const [queueOpen, setQueueOpen] = useState(false)
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null)
-  const [dailyGoal] = useState<number>(() => readDailyGoal())
+  const [dailyGoal, setDailyGoal] = useState<number>(() => readDailyGoal())
+
+  useEffect(() => {
+    const syncGoal = () => setDailyGoal(readDailyGoal())
+    window.addEventListener(PREFS_UPDATED_EVENT, syncGoal)
+    window.addEventListener('storage', syncGoal)
+    return () => {
+      window.removeEventListener(PREFS_UPDATED_EVENT, syncGoal)
+      window.removeEventListener('storage', syncGoal)
+    }
+  }, [])
 
   const countdown = useMemo(
     () => getCountdownInfo(subjects, firstExamDate, today),
