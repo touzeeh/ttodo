@@ -2,10 +2,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Moon,
   RotateCcw,
+  Sun,
   Upload,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { loadLatestAutoBackup, type AutoBackupRecord } from '../lib/backup-db'
 import { formatShortDate, formatTimeShort, getBackupStatus } from '../lib/dates'
@@ -29,11 +33,13 @@ interface DataViewProps {
 
 function formatSavedAgo(iso: string | null, nowMs?: number): string {
   if (!iso) return 'Saved locally'
+  const savedMs = new Date(iso).getTime()
+  if (!Number.isFinite(savedMs)) return 'Saved locally'
   if (nowMs === undefined) {
     const t = formatTimeShort(iso)
     return t ? `Saved at ${t}` : 'Saved locally'
   }
-  const diffSec = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000))
+  const diffSec = Math.max(0, Math.floor((nowMs - savedMs) / 1000))
   if (diffSec < 45) return 'Last saved: just now'
   if (diffSec < 3600) return `Last saved: ${Math.floor(diffSec / 60)}m ago`
   const t = formatTimeShort(iso)
@@ -49,6 +55,9 @@ export function DataView({ today, nowMs }: DataViewProps) {
   const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
   const saveError = useTrackerStore((s) => s.saveError)
   const setFirstExamDate = useTrackerStore((s) => s.setFirstExamDate)
+  const setTheme = useTrackerStore((s) => s.setTheme)
+  const soundMuted = useTrackerStore((s) => s.soundMuted)
+  const toggleSoundMuted = useTrackerStore((s) => s.toggleSoundMuted)
   const recordBackup = useTrackerStore((s) => s.recordBackup)
   const replaceAllData = useTrackerStore((s) => s.replaceAllData)
   const resetAllData = useTrackerStore((s) => s.resetAllData)
@@ -66,6 +75,7 @@ export function DataView({ today, nowMs }: DataViewProps) {
   } | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetNotice, setResetNotice] = useState<string | null>(null)
+  const [confirmRecover, setConfirmRecover] = useState(false)
   const [autoBackup, setAutoBackup] = useState<AutoBackupRecord | null>(null)
 
   useEffect(() => {
@@ -100,7 +110,7 @@ export function DataView({ today, nowMs }: DataViewProps) {
     document.body.appendChild(link)
     link.click()
     link.remove()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     recordBackup()
     setExportNotice(`Downloaded revision-tracker-backup-${today}.json`)
     setResetNotice(null)
@@ -197,23 +207,134 @@ export function DataView({ today, nowMs }: DataViewProps) {
             {backupStatus.needsReminder &&
               ' — it has been a week since your last export. Consider saving a fresh copy.'}
           </p>
-          {autoBackup && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle/50 px-3.5 py-2.5 text-xs">
-              <span className="text-ink-muted tabular-nums">
-                Rolling auto-backup snapshot saved in IndexedDB ({formatTimeShort(autoBackup.savedAt) ?? 'recent'}).
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  replaceAllData(autoBackup.data)
-                  setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
-                }}
-                className="btn-press min-h-[36px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
+          <AnimatePresence>
+            {autoBackup && (
+              <motion.div
+                key="auto-backup-banner"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle/50 px-3.5 py-2.5 text-xs"
               >
-                Recover snapshot
-              </button>
+                <span className="text-ink-muted tabular-nums">
+                  {confirmRecover
+                    ? 'Replace current progress with the IndexedDB snapshot?'
+                    : `Rolling auto-backup snapshot saved in IndexedDB (${formatTimeShort(autoBackup.savedAt) ?? 'recent'}).`}
+                </span>
+                {confirmRecover ? (
+                  <div className="flex items-center gap-1.5">
+                    <motion.button
+                      type="button"
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+                      onClick={() => {
+                        replaceAllData(autoBackup.data)
+                        setConfirmRecover(false)
+                        setPendingImport(null)
+                        setImportError(null)
+                        setResetNotice(null)
+                        setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
+                      }}
+                      className="min-h-[38px] rounded-lg bg-ink px-3 font-semibold text-[var(--ink-inverse)]"
+                    >
+                      Confirm restore
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+                      onClick={() => setConfirmRecover(false)}
+                      className="min-h-[38px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
+                    >
+                      Cancel
+                    </motion.button>
+                  </div>
+                ) : (
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+                    onClick={() => setConfirmRecover(true)}
+                    className="min-h-[38px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
+                  >
+                    Recover snapshot
+                  </motion.button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        {/* Appearance & Sound preferences (accessible on phone & desktop without Ctrl+K) */}
+        <section className="py-6">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Appearance &amp; Sound
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Choose your theme and soft click feedback. Both persist locally.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <div
+              role="group"
+              aria-label="Theme preference"
+              className="inline-flex rounded-xl border border-line bg-surface-subtle/70 p-0.5"
+            >
+              {(['light', 'dark'] as const).map((mode) => {
+                const active = theme === mode
+                return (
+                  <motion.button
+                    key={mode}
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+                    onClick={() => setTheme(mode)}
+                    aria-pressed={active}
+                    className={`relative inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${
+                      active ? 'text-[var(--ink-inverse)]' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="data-theme-pill"
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 460, damping: 32 }
+                        }
+                        className="absolute inset-0 rounded-[10px] bg-ink shadow-sm"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      {mode === 'light' ? (
+                        <Sun className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Moon className="size-4" aria-hidden="true" />
+                      )}
+                      {mode === 'light' ? 'Light' : 'Dark'}
+                    </span>
+                  </motion.button>
+                )
+              })}
             </div>
-          )}
+
+            <motion.button
+              type="button"
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+              onClick={toggleSoundMuted}
+              aria-pressed={!soundMuted}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
+            >
+              {soundMuted ? (
+                <>
+                  <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
+                  <span>Sound off</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="size-4 text-ink" aria-hidden="true" />
+                  <span>Sound on</span>
+                </>
+              )}
+            </motion.button>
+          </div>
         </section>
 
         {/* First exam date */}
@@ -296,46 +417,64 @@ export function DataView({ today, nowMs }: DataViewProps) {
             Choose backup file
           </button>
 
-          {importError && (
-            <div
-              role="alert"
-              className="mt-3 rounded-lg border border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink"
-            >
-              <strong className="font-medium">Import rejected:</strong>{' '}
-              {importError} Your existing data was not changed.
-            </div>
-          )}
+          <AnimatePresence>
+            {importError && (
+              <motion.div
+                key="import-error"
+                role="alert"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="mt-3 rounded-lg border border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink"
+              >
+                <strong className="font-medium">Import rejected:</strong>{' '}
+                {importError} Your existing data was not changed.
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          {pendingImport && (
-            <div className="mt-4 rounded-xl border border-line-strong bg-surface p-4">
-              <p className="font-display text-base font-semibold text-ink">
-                Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
-              </p>
-              <p className="mt-1 text-sm text-ink-muted tabular-nums">
-                {pendingImport.summary.subjects} subjects ·{' '}
-                {pendingImport.summary.units} units ·{' '}
-                {pendingImport.summary.studiedUnits} studied ·{' '}
-                {pendingImport.summary.totalTicks} total ticks · schema v
-                {pendingImport.summary.schemaVersion}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={confirmImport}
-                  className="min-h-[44px] rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90 active:scale-[0.98]"
-                >
-                  Replace current data
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingImport(null)}
-                  className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {pendingImport && (
+              <motion.div
+                key="pending-import"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-4 rounded-xl border border-line-strong bg-surface p-4"
+              >
+                <p className="font-display text-base font-semibold text-ink">
+                  Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
+                </p>
+                <p className="mt-1 text-sm text-ink-muted tabular-nums">
+                  {pendingImport.summary.subjects} subjects ·{' '}
+                  {pendingImport.summary.units} units ·{' '}
+                  {pendingImport.summary.studiedUnits} studied ·{' '}
+                  {pendingImport.summary.totalTicks} total ticks · schema v
+                  {pendingImport.summary.schemaVersion}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                    onClick={confirmImport}
+                    className="min-h-[44px] rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90"
+                  >
+                    Replace current data
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                    onClick={() => setPendingImport(null)}
+                    className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+                  >
+                    Cancel
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {importNotice && (
             <p className="mt-2.5 text-sm font-medium text-ink" role="status">

@@ -1,4 +1,4 @@
-import { LayoutGroup, MotionConfig } from 'motion/react'
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AmbientMeshBackground } from './components/AmbientMeshBackground'
@@ -6,7 +6,6 @@ import { CommandPalette } from './components/CommandPalette'
 import { DataView } from './components/DataView'
 import { Header, type ActiveNavRoute } from './components/Header'
 import { HomeView } from './components/HomeView'
-import { ProgressView } from './components/ProgressView'
 import { RecoveryView } from './components/RecoveryView'
 import { SubjectView } from './components/SubjectView'
 import { UndoToast } from './components/UndoToast'
@@ -16,13 +15,11 @@ import { useTrackerStore } from './store/useTrackerStore'
 
 type ParsedRoute =
   | { page: 'home' }
-  | { page: 'progress' }
   | { page: 'data' }
   | { page: 'subject'; subjectId: string }
 
 function parsePathname(pathname: string): ParsedRoute {
   const clean = pathname.replace(/\/+$/, '') || '/'
-  if (clean === '/progress') return { page: 'progress' }
   if (clean === '/data') return { page: 'data' }
   const subjectMatch = /^\/subject\/([^/]+)$/.exec(clean)
   if (subjectMatch) {
@@ -84,6 +81,7 @@ export default function App() {
   const setHighlightedUnit = useTrackerStore((s) => s.setHighlightedUnit)
   const setPendingCurveUnit = useTrackerStore((s) => s.setPendingCurveUnit)
 
+  const prefersReducedMotion = useReducedMotion()
   const { today, nowMs } = useLiveClock()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [route, setRoute] = useState<ParsedRoute>(() =>
@@ -105,24 +103,32 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      setPendingCurveUnit('', null)
       setRoute(parsePathname(window.location.pathname))
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [setPendingCurveUnit])
 
-  const navigate = useCallback((path: string, preserveScroll = false) => {
-    if (typeof window !== 'undefined' && window.location.pathname !== path) {
-      window.history.pushState(null, '', path)
-    }
-    setRoute(parsePathname(path))
-    if (!preserveScroll && typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'auto' })
-    }
-  }, [])
+  const navigate = useCallback(
+    (path: string, preserveScroll = false, preserveCurve = false) => {
+      if (!preserveCurve) {
+        setPendingCurveUnit('', null)
+      }
+      if (typeof window !== 'undefined' && window.location.pathname !== path) {
+        window.history.pushState(null, '', path)
+      }
+      setRoute(parsePathname(path))
+      if (!preserveScroll && typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    },
+    [setPendingCurveUnit],
+  )
 
   const openSubject = useCallback(
     (subjectId: string, highlightUnitId?: string) => {
+      setPendingCurveUnit(subjectId, null)
       if (highlightUnitId) {
         setHighlightedUnit(subjectId, highlightUnitId)
         navigate(`/subject/${encodeURIComponent(subjectId)}`, true)
@@ -131,14 +137,14 @@ export default function App() {
         navigate(`/subject/${encodeURIComponent(subjectId)}`)
       }
     },
-    [navigate, setHighlightedUnit],
+    [navigate, setHighlightedUnit, setPendingCurveUnit],
   )
 
   const openUnitCurve = useCallback(
     (subjectId: string, unitId: string) => {
       setHighlightedUnit(subjectId, unitId)
       setPendingCurveUnit(subjectId, unitId)
-      navigate(`/subject/${encodeURIComponent(subjectId)}`, true)
+      navigate(`/subject/${encodeURIComponent(subjectId)}`, true, true)
     },
     [navigate, setHighlightedUnit, setPendingCurveUnit],
   )
@@ -168,50 +174,77 @@ export default function App() {
           <Header
             activeRoute={activeNav}
             onNavigate={(path) => navigate(path)}
-            onOpenSearch={() => setPaletteOpen(true)}
           />
 
-          {saveError && (
-            <div
-              role="alert"
-              className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink"
-            >
-              <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-                <span>{saveError}</span>
-                <button
-                  type="button"
-                  onClick={dismissSaveError}
-                  aria-label="Dismiss save warning"
-                  className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-md hover:bg-surface"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {saveError && (
+              <motion.div
+                key="save-error-banner"
+                role="alert"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink backdrop-blur-md"
+              >
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+                  <span>{saveError}</span>
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
+                    onClick={dismissSaveError}
+                    aria-label="Dismiss save warning"
+                    className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-md hover:bg-surface"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <main id="main-content" className="min-w-0 flex-1">
             {route.page === 'home' && (
-              <HomeView
-                today={today}
-                nowMs={nowMs}
-                onOpenSubject={openSubject}
-                onOpenUnitCurve={openUnitCurve}
-                onOpenData={() => navigate('/data')}
-              />
+              <motion.div
+                key="route-home"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <HomeView
+                  today={today}
+                  nowMs={nowMs}
+                  onOpenSubject={openSubject}
+                  onOpenUnitCurve={openUnitCurve}
+                  onOpenData={() => navigate('/data')}
+                />
+              </motion.div>
             )}
             {route.page === 'subject' && (
-              <SubjectView
-                subjectId={route.subjectId}
-                today={today}
-                nowMs={nowMs}
-                onBack={() => navigate('/')}
-              />
+              <motion.div
+                key={`route-subject-${route.subjectId}`}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <SubjectView
+                  subjectId={route.subjectId}
+                  today={today}
+                  nowMs={nowMs}
+                  onBack={() => navigate('/')}
+                />
+              </motion.div>
             )}
-            {route.page === 'progress' && (
-              <ProgressView today={today} onOpenSubject={openSubject} />
+            {route.page === 'data' && (
+              <motion.div
+                key="route-data"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <DataView today={today} nowMs={nowMs} />
+              </motion.div>
             )}
-            {route.page === 'data' && <DataView today={today} nowMs={nowMs} />}
           </main>
         </div>
       </LayoutGroup>

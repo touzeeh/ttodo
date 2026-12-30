@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowLeft, Activity, Lock, LockOpen, Plus } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
@@ -27,6 +27,7 @@ import {
 } from '../utils/forgettingCurve'
 import { ConfettiBurst } from './ConfettiBurst'
 import { DateInputDMY } from './DateInputDMY'
+import { RollingNumber } from './RollingNumber'
 import { StatusBadge } from './StatusBadge'
 import { SubjectArtwork3D } from './SubjectArtwork3D'
 import { UnitCurveModal } from './UnitCurveModal'
@@ -311,6 +312,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const theme = useTrackerStore((s) => s.theme)
   const toggleTick = useTrackerStore((s) => s.toggleTick)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
+  const updateRevisionEventTimestamp = useTrackerStore((s) => s.updateRevisionEventTimestamp)
   const renameUnit = useTrackerStore((s) => s.renameUnit)
   const addUnit = useTrackerStore((s) => s.addUnit)
   const removeUnit = useTrackerStore((s) => s.removeUnit)
@@ -414,17 +416,25 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         onComplete={clearSweepEvent}
       />
 
-      <button
+      <motion.button
         type="button"
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
         onClick={onBack}
-        className="btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl pr-3 text-sm font-semibold text-ink-muted hover:text-ink"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl pr-3 text-sm font-semibold text-ink-muted hover:text-ink"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Home
-      </button>
+      </motion.button>
 
       {/* Frosted glass banner with shared 3D artwork transition */}
-      <section
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+        }
         className="bento-glass group mt-2 overflow-hidden rounded-3xl"
       >
         <div
@@ -481,9 +491,11 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
 
             <div className="mt-3 flex flex-wrap items-center gap-4">
               <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className="font-numeric text-3xl font-bold leading-none text-ink sm:text-4xl">
-                  {progress.examReadyPercent}%
-                </span>
+                <RollingNumber
+                  value={progress.examReadyPercent}
+                  suffix="%"
+                  className="font-numeric text-3xl font-bold leading-none text-ink sm:text-4xl"
+                />
                 <span className="text-sm font-medium text-ink-muted">
                   ready
                 </span>
@@ -497,11 +509,17 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 aria-valuenow={progress.examReadyPercent}
                 className="h-3 min-w-[140px] max-w-[260px] flex-1 overflow-hidden rounded-full bg-track"
               >
-                <div
-                  className="liquid-shimmer glide-bar relative h-full w-full overflow-hidden rounded-full"
+                <motion.div
+                  initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                  animate={{ scaleX: progress.examReadyPercent / 100 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="liquid-shimmer relative h-full w-full origin-left overflow-hidden rounded-full"
                   style={{
                     backgroundColor: accent,
-                    transform: `scaleX(${progress.examReadyPercent / 100})`,
                     boxShadow: theme === 'dark' ? `0 0 12px ${accent}99` : undefined,
                   }}
                 />
@@ -578,18 +596,25 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      {lockNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="bento-glass mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
-        >
-          <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-          <span>{lockNotice}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {lockNotice && (
+          <motion.div
+            key="lock-notice"
+            role="status"
+            aria-live="polite"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, x: -4 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, x: [0, -4, 4, -2, 0] }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="bento-glass mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
+          >
+            <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            <span>{lockNotice}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Units section */}
       <section className="mt-5" aria-label={`${subject.name} units`}>
@@ -642,7 +667,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {subject.units.map((unit) => {
+                {subject.units.map((unit, idx) => {
                   const isHighlighted = activeHighlightUnitId === unit.id
                   const schedule = getUnitRevisionSchedule(
                     unit,
@@ -651,8 +676,16 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     firstExamDate,
                   )
                   return (
-                    <tr
+                    <motion.tr
                       key={unit.id}
+                      layout="position"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { duration: 0.22, delay: Math.min(0.24, idx * 0.03), ease: [0.22, 1, 0.36, 1] }
+                      }
                       ref={(el) => {
                         if (el) rowRefs.current.set(unit.id, el)
                         else rowRefs.current.delete(unit.id)
@@ -762,7 +795,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                           onDelete={() => removeUnit(subject.id, unit.id)}
                         />
                       </td>
-                    </tr>
+                    </motion.tr>
                   )
                 })}
               </tbody>
@@ -771,7 +804,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         ) : (
           /* PHONE STACKED UNIT BLOCKS (< md) — ZERO sideways scrolling */
           <ul className="grid gap-3">
-            {subject.units.map((unit) => {
+            {subject.units.map((unit, idx) => {
               const isHighlighted = activeHighlightUnitId === unit.id
               const schedule = getUnitRevisionSchedule(
                 unit,
@@ -780,8 +813,16 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 firstExamDate,
               )
               return (
-                <li
+                <motion.li
                   key={unit.id}
+                  layout="position"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.24, delay: Math.min(0.24, idx * 0.035), ease: [0.22, 1, 0.36, 1] }
+                  }
                   ref={(el) => {
                     if (el) rowRefs.current.set(unit.id, el)
                     else rowRefs.current.delete(unit.id)
@@ -872,24 +913,25 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       />
                     ))}
                   </div>
-                </li>
+                </motion.li>
               )
             })}
           </ul>
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <button
+          <motion.button
             type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
             onClick={() => {
               const id = addUnit(subject.id)
               if (id) setEditingUnitId(id)
             }}
-            className="bento-glass btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
+            className="bento-glass inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
           >
             <Plus className="size-4" aria-hidden="true" />
             Add unit
-          </button>
+          </motion.button>
 
           <p className="text-xs text-ink-muted">
             Unticking a box clears later revisions with Undo.
@@ -910,8 +952,13 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             setPendingCurveUnit(subjectId, null)
           }
         }}
-        onReviseDone={() => {
-          if (activeCurveUnitId) markUnitRevisedNow(subject.id, activeCurveUnitId)
+        onReviseDone={(ts) => {
+          if (activeCurveUnitId) markUnitRevisedNow(subject.id, activeCurveUnitId, ts)
+        }}
+        onUpdateEventTimestamp={(idx, ts) => {
+          if (activeCurveUnitId) {
+            updateRevisionEventTimestamp(subject.id, activeCurveUnitId, idx, ts)
+          }
         }}
       />
     </div>

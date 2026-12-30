@@ -66,6 +66,13 @@ export type UndoPayload =
       previousLastTouched: string | null
       previousRevisionLog?: RevisionLogEntry[]
     }
+  | {
+      kind: 'restore-revision-log'
+      subjectId: string
+      unitId: string
+      previousLastTouched: string | null
+      previousRevisionLog: RevisionLogEntry[]
+    }
 
 export interface UndoToastItem {
   id: string
@@ -90,9 +97,15 @@ interface TrackerState extends PersistedData {
   hydratedFromSeed: boolean
 
   toggleTick: (subjectId: string, unitId: string, column: TickColumn) => void
-  reviseUnitToday: (subjectId: string, unitId: string) => void
-  advanceUnitStep: (subjectId: string, unitId: string) => void
-  markUnitRevisedNow: (subjectId: string, unitId: string) => void
+  reviseUnitToday: (subjectId: string, unitId: string, timestampMs?: number) => void
+  advanceUnitStep: (subjectId: string, unitId: string, timestampMs?: number) => void
+  markUnitRevisedNow: (subjectId: string, unitId: string, timestampMs?: number) => void
+  updateRevisionEventTimestamp: (
+    subjectId: string,
+    unitId: string,
+    eventIndex: number,
+    newTimestampMs: number,
+  ) => void
   setUnitConfidence: (
     subjectId: string,
     unitId: string,
@@ -305,6 +318,28 @@ function applyThemeToDocument(theme: ThemeMode): void {
   if (meta) {
     meta.setAttribute('content', theme === 'dark' ? '#0B1120' : '#F2F5FC')
   }
+}
+
+function toIsoFromMs(ms: number): string {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function resolveRevisionTimestamp(timestampMs?: number): {
+  safeMs: number
+  dateIso: string
+  isCustom: boolean
+} {
+  const now = Date.now()
+  if (timestampMs !== undefined && Number.isFinite(timestampMs) && timestampMs > 0) {
+    const safeMs = Math.min(now, Math.round(timestampMs))
+    return {
+      safeMs,
+      dateIso: toIsoFromMs(safeMs),
+      isCustom: Math.abs(now - safeMs) > 60_000,
+    }
+  }
+  return { safeMs: now, dateIso: getTodayLocal(), isCustom: false }
 }
 
 function createId(prefix: string): string {
@@ -542,7 +577,7 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      reviseUnitToday: (subjectId, unitId) => {
+      reviseUnitToday: (subjectId, unitId, timestampMs) => {
         if (!reconcileFromDisk()) return
         const state = get()
         if (state.loadError) return
@@ -550,8 +585,7 @@ export const useTrackerStore = create<TrackerState>()(
         const unit = subject?.units.find((u) => u.id === unitId)
         if (!subject || !unit || !unit.studied) return
 
-        const today = getTodayLocal()
-        const nowMs = Date.now()
+        const { safeMs, dateIso, isCustom } = resolveRevisionTimestamp(timestampMs)
         const previousLastTouched = unit.lastTouched
         const previousRevisionLog = unit.revisionLog
           ? [...unit.revisionLog]
@@ -567,13 +601,15 @@ export const useTrackerStore = create<TrackerState>()(
                   units: s.units.map((u) => {
                     if (u.id !== unitId) return u
                     const prevLog = getNormalizedRevisionLog(u)
+                    const nextLog = [
+                      ...prevLog,
+                      { stage: highestStage, timestamp: safeMs },
+                    ].sort((a, b) => a.timestamp - b.timestamp)
+                    const latestIso = toIsoFromMs(nextLog[nextLog.length - 1].timestamp)
                     return {
                       ...u,
-                      lastTouched: today,
-                      revisionLog: [
-                        ...prevLog,
-                        { stage: highestStage, timestamp: nowMs },
-                      ],
+                      lastTouched: latestIso,
+                      revisionLog: nextLog,
                     }
                   }),
                 },
@@ -581,7 +617,9 @@ export const useTrackerStore = create<TrackerState>()(
           lastSavedAt: new Date().toISOString(),
           undoToast: {
             id: createId('undo'),
-            message: `Marked ${unit.name} revised today`,
+            message: isCustom
+              ? `Logged ${unit.name} revised on ${dateIso}`
+              : `Marked ${unit.name} revised today`,
             payload: {
               kind: 'restore-last-touched',
               subjectId,
@@ -593,7 +631,7 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      advanceUnitStep: (subjectId, unitId) => {
+      advanceUnitStep: (subjectId, unitId, timestampMs) => {
         if (!reconcileFromDisk()) return
         const state = get()
         if (state.loadError) return
@@ -614,7 +652,7 @@ export const useTrackerStore = create<TrackerState>()(
         const previousRevisionLog = unit.revisionLog
           ? [...unit.revisionLog]
           : undefined
-        const nowMs = Date.now()
+        const { safeMs, dateIso, isCustom } = resolveRevisionTimestamp(timestampMs)
         const wasCompleteBefore = isRingComplete(subject, nextColumn)
 
         const nextSubjects = state.subjects.map((s) =>
@@ -625,14 +663,16 @@ export const useTrackerStore = create<TrackerState>()(
                 units: s.units.map((u) => {
                   if (u.id !== unitId) return u
                   const prevLog = getNormalizedRevisionLog(u)
+                  const nextLog = [
+                    ...prevLog,
+                    { stage: nextColumn, timestamp: safeMs },
+                  ].sort((a, b) => a.timestamp - b.timestamp)
+                  const latestIso = toIsoFromMs(nextLog[nextLog.length - 1].timestamp)
                   return {
                     ...u,
                     [nextColumn]: true,
-                    lastTouched: today,
-                    revisionLog: [
-                      ...prevLog,
-                      { stage: nextColumn, timestamp: nowMs },
-                    ],
+                    lastTouched: latestIso,
+                    revisionLog: nextLog,
                   }
                 }),
               },
@@ -657,7 +697,9 @@ export const useTrackerStore = create<TrackerState>()(
           sweepEvent: nextSweep,
           undoToast: {
             id: createId('undo'),
-            message: `${subject.name} · ${unit.name}: ${stageLabel} done`,
+            message: isCustom
+              ? `${subject.name} · ${unit.name}: ${stageLabel} logged (${dateIso})`
+              : `${subject.name} · ${unit.name}: ${stageLabel} done`,
             payload: {
               kind: 'restore-step-unticked',
               subjectId,
@@ -670,7 +712,7 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      markUnitRevisedNow: (subjectId, unitId) => {
+      markUnitRevisedNow: (subjectId, unitId, timestampMs) => {
         if (!reconcileFromDisk()) return
         const state = get()
         if (state.loadError) return
@@ -686,10 +728,59 @@ export const useTrackerStore = create<TrackerState>()(
         )
         const nextColumn = getNextStepColumn(unit, schedule.nextRevision)
         if (nextColumn) {
-          get().advanceUnitStep(subjectId, unitId)
+          get().advanceUnitStep(subjectId, unitId, timestampMs)
         } else {
-          get().reviseUnitToday(subjectId, unitId)
+          get().reviseUnitToday(subjectId, unitId, timestampMs)
         }
+      },
+
+      updateRevisionEventTimestamp: (subjectId, unitId, eventIndex, newTimestampMs) => {
+        if (!reconcileFromDisk()) return
+        const state = get()
+        if (state.loadError) return
+        const subject = state.subjects.find((s) => s.id === subjectId)
+        const unit = subject?.units.find((u) => u.id === unitId)
+        if (!subject || !unit || !unit.studied) return
+
+        const currentLog = getNormalizedRevisionLog(unit)
+        if (eventIndex < 0 || eventIndex >= currentLog.length) return
+        const { safeMs, dateIso } = resolveRevisionTimestamp(newTimestampMs)
+        const previousLastTouched = unit.lastTouched
+        const previousRevisionLog = [...currentLog]
+
+        const nextLog = currentLog
+          .map((entry, idx) =>
+            idx === eventIndex ? { ...entry, timestamp: safeMs } : entry,
+          )
+          .sort((a, b) => a.timestamp - b.timestamp)
+        const latestIso = toIsoFromMs(nextLog[nextLog.length - 1].timestamp)
+
+        set({
+          subjects: state.subjects.map((s) =>
+            s.id !== subjectId
+              ? s
+              : {
+                  ...s,
+                  units: s.units.map((u) =>
+                    u.id === unitId
+                      ? { ...u, lastTouched: latestIso, revisionLog: nextLog }
+                      : u,
+                  ),
+                },
+          ),
+          lastSavedAt: new Date().toISOString(),
+          undoToast: {
+            id: createId('undo'),
+            message: `Updated ${unit.name} revision time (${dateIso})`,
+            payload: {
+              kind: 'restore-revision-log',
+              subjectId,
+              unitId,
+              previousLastTouched,
+              previousRevisionLog,
+            },
+          },
+        })
       },
 
       setUnitConfidence: (subjectId, unitId, confidence) => {
@@ -937,12 +1028,39 @@ export const useTrackerStore = create<TrackerState>()(
                 if (u.id !== payload.unitId) return u
                 const updated: UnitRecord = { ...u }
                 for (const col of toClear) updated[col] = false
+                if (toClear.includes('pyqs')) {
+                  updated.pyqsTimestamp = null
+                }
                 updated.lastTouched = payload.previousLastTouched
                 if (payload.previousRevisionLog !== undefined) {
                   updated.revisionLog = payload.previousRevisionLog
                 }
                 return updated
               }),
+            }
+          })
+          set({
+            subjects: nextSubjects,
+            lastSavedAt: new Date().toISOString(),
+            undoToast: null,
+          })
+          return
+        }
+
+        if (payload.kind === 'restore-revision-log') {
+          const nextSubjects = get().subjects.map((s) => {
+            if (s.id !== payload.subjectId) return s
+            return {
+              ...s,
+              units: s.units.map((u) =>
+                u.id === payload.unitId
+                  ? {
+                      ...u,
+                      lastTouched: payload.previousLastTouched,
+                      revisionLog: payload.previousRevisionLog,
+                    }
+                  : u,
+              ),
             }
           })
           set({
@@ -1001,6 +1119,7 @@ export const useTrackerStore = create<TrackerState>()(
           undoToast: null,
           sweepEvent: null,
           highlightedUnit: null,
+          pendingCurveUnit: null,
         })
       },
 
@@ -1017,6 +1136,7 @@ export const useTrackerStore = create<TrackerState>()(
           undoToast: null,
           sweepEvent: null,
           highlightedUnit: null,
+          pendingCurveUnit: null,
         })
       },
     }),

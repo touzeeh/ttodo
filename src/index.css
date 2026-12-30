@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
@@ -418,6 +419,54 @@
   animation: ripple-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Ambient breathing mesh drift (GPU transform only) */
+@keyframes mesh-drift-a {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(28px, 18px, 0) scale(1.06); }
+}
+
+@keyframes mesh-drift-b {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(-24px, 22px, 0) scale(1.05); }
+}
+
+@keyframes mesh-drift-c {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(18px, -20px, 0) scale(1.04); }
+}
+
+.mesh-orb-a {
+  animation: mesh-drift-a 18s ease-in-out infinite;
+}
+
+.mesh-orb-b {
+  animation: mesh-drift-b 22s ease-in-out infinite;
+}
+
+.mesh-orb-c {
+  animation: mesh-drift-c 25s ease-in-out infinite;
+}
+
+@keyframes hero-orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+.hero-orb-float {
+  animation: hero-orb-float 6s ease-in-out infinite;
+}
+
+@keyframes border-sheen {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.header-scroll-line {
+  background: linear-gradient(90deg, #176B9A, #5B9BEF, #6845A8, #AE3652, #176B9A);
+  background-size: 200% 100%;
+  animation: border-sheen 12s linear infinite;
+}
+
 /* Dark theme tint adjustments for subject card badges */
 [data-theme="dark"] .badge-done-text {
   color: #6BD0AF;
@@ -430,7 +479,8 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-  .liquid-shimmer::after {
+  .liquid-shimmer::after,
+  .header-scroll-line {
     display: none !important;
   }
   .card-interactive:hover,
@@ -444,7 +494,11 @@
     transform: none !important;
   }
   .orb-ring-a,
-  .orb-ring-b {
+  .orb-ring-b,
+  .mesh-orb-a,
+  .mesh-orb-b,
+  .mesh-orb-c,
+  .hero-orb-float {
     animation: none !important;
   }
 }

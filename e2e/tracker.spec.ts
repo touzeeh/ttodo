@@ -57,39 +57,42 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
 
   await expect(page).toHaveTitle('T TO DO')
   await expect(page.getByText('24% ready')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  // Redundant Today section removed in favor of the unified Revise Now dock
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
   await expect(page.getByText(/At your current pace/i)).toBeVisible()
-  // Dark / Light mode toggle works and persists cleanly
-  const themeBtn = page.getByRole('button', { name: /switch to dark mode/i })
-  await expect(themeBtn).toBeVisible()
-  await tapOrClick(page, themeBtn, isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await tapOrClick(page, page.getByRole('button', { name: /switch to light mode/i }), isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  // Sound mute toggle works
-  await tapOrClick(page, page.getByRole('button', { name: /mute sound effects/i }), isMobile)
-  await expect(page.getByRole('button', { name: /unmute sound effects/i })).toBeVisible()
-  // Command palette opens with button & closes with Escape
-  await tapOrClick(page, page.getByRole('button', { name: /open command palette/i }), isMobile)
+  // The 3 icon buttons are removed from the navbar
+  await expect(page.getByRole('button', { name: /open command palette/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /mute sound effects/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /switch to dark mode/i })).toHaveCount(0)
+  // Command palette still opens cleanly via Ctrl+K keyboard shortcut
+  await page.keyboard.press('Control+k')
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toHaveCount(0)
   await expect(page.getByText(/mastery|Completion by stage/i)).toHaveCount(0)
 
-  // Verify Today shows max 5 units with next-step buttons + Undo
-  const todaySection = page.getByRole('region', { name: 'Today' })
-  const todayItems = todaySection.locator('li')
-  const countBefore = await todayItems.count()
-  expect(countBefore).toBeGreaterThan(0)
-  expect(countBefore).toBeLessThanOrEqual(5)
-  const firstAction = todayItems.first().getByRole('button', { name: /^(Mark studied|Finish R[1-5])$/ })
-  await tapOrClick(page, firstAction, isMobile)
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
-  expect((await readStoredStats(page)).ticks).toBe(49)
-  await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
-  expect((await readStoredStats(page)).ticks).toBe(48)
+  // Verify unified Revise Now alert dock works with Revise Done + Undo (drawer on mobile)
+  if (isMobile) {
+    await tapOrClick(page, page.getByRole('button', { name: /Open Revise Now alerts/i }), isMobile)
+    const drawer = page.getByRole('dialog', { name: 'Revise Now alerts' })
+    await expect(drawer).toBeVisible()
+    await tapOrClick(page, drawer.locator('li').first().getByRole('button', { name: /Revise Done/i }), isMobile)
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
+    expect((await readStoredStats(page)).ticks).toBe(49)
+    await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
+    expect((await readStoredStats(page)).ticks).toBe(48)
+    await tapOrClick(page, drawer.getByRole('button', { name: 'Close alerts drawer' }), isMobile)
+  } else {
+    const dock = page.getByRole('complementary', { name: 'Live retention alerts' })
+    await expect(dock).toBeVisible()
+    await tapOrClick(page, dock.locator('li').first().getByRole('button', { name: /Revise Done/i }), isMobile)
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
+    expect((await readStoredStats(page)).ticks).toBe(49)
+    await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
+    expect((await readStoredStats(page)).ticks).toBe(48)
+  }
 
   // Verify Home has zero horizontal overflow
   const homeDims = await page.evaluate(() => ({
@@ -168,14 +171,24 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('button', { name: /Unit 1, R1 done/i })).toBeVisible()
   await expect(page.getByRole('button', { name: longName, exact: true })).toBeVisible()
 
-  await page.goto('/progress', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible()
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('button', { name: 'Progress', exact: true })).toHaveCount(0)
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   )
 
   await page.goto('/data', { waitUntil: 'networkidle' })
   await expect(page.getByRole('heading', { name: 'Data & Backup' })).toBeVisible()
+  // Appearance & Sound controls work on both desktop and phone without Ctrl+K
+  await expect(page.getByRole('heading', { name: 'Appearance & Sound' })).toBeVisible()
+  await tapOrClick(page, page.getByRole('button', { name: 'Dark', exact: true }), isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await tapOrClick(page, page.getByRole('button', { name: 'Light', exact: true }), isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await tapOrClick(page, page.getByRole('button', { name: /Sound on/i }), isMobile)
+  await expect(page.getByRole('button', { name: /Sound off/i })).toBeVisible()
+  await tapOrClick(page, page.getByRole('button', { name: /Sound off/i }), isMobile)
+  await expect(page.getByRole('button', { name: /Sound on/i })).toBeVisible()
 
   // 7. Export -> Reset -> Import restores everything
   const [download] = await Promise.all([
@@ -360,8 +373,8 @@ test('reduced motion, zero-unit & all-off subjects, quota warning, and offline P
   await page.reload({ waitUntil: 'networkidle' })
   const dataBeforeOffline = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
   await ctx.setOffline(true)
-  await page.goto('/progress', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible()
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await page.goto('/subject/maths-2', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Maths 2' })).toBeVisible()
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(dataBeforeOffline)

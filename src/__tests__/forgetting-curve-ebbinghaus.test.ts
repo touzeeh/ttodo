@@ -181,4 +181,47 @@ describe('Ebbinghaus forgetting curve engine', () => {
     const q = getLiveAlertQueue(seed.subjects, seed.firstExamDate, now, '2026-12-29')
     expect(q.items.some((i) => i.subjectId === seed.subjects[0].id && i.unitId === dateless.id)).toBe(false)
   })
+
+  it('logs custom revision timestamps, clamps future dates, updates history chronologically, and supports Undo', async () => {
+    const { useTrackerStore } = await import('../store/useTrackerStore')
+    useTrackerStore.getState().resetAllData()
+
+    const now = Date.now()
+    const twoDaysAgo = now - 2 * MS_PER_DAY
+    const oneDayAgo = now - 1 * MS_PER_DAY
+
+    // Log Studied at an exact past timestamp (2 days ago)
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', twoDaysAgo)
+    let unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.studied).toBe(true)
+    expect(unit.revisionLog).toHaveLength(1)
+    expect(unit.revisionLog![0].timestamp).toBe(twoDaysAgo)
+
+    // Ebbinghaus retention reflects exact 2-day decay under S=1.5d
+    const rAfter2d = getUnitRetentionMetrics(unit, now).retentionPercent
+    expect(rAfter2d).toBeCloseTo(100 * Math.exp(-2 / 1.5), 1)
+
+    // Undo restores unstudied unit cleanly
+    useTrackerStore.getState().applyUndo()
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.studied).toBe(false)
+
+    // Re-log Studied 2d ago, then R1 with a future timestamp (must clamp to <= now)
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', twoDaysAgo)
+    const futureTs = now + 5 * MS_PER_DAY
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', futureTs)
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.r1).toBe(true)
+    expect(unit.revisionLog![1].timestamp).toBeLessThanOrEqual(Date.now())
+
+    // Edit R1 timestamp to 1 day ago and verify retention recalculates + Undo restores
+    useTrackerStore.getState().updateRevisionEventTimestamp('data-structures', 'data-structures-u1', 1, oneDayAgo)
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.revisionLog![1].timestamp).toBe(oneDayAgo)
+    expect(getUnitRetentionMetrics(unit, now).retentionPercent).toBeCloseTo(100 * Math.exp(-1 / 3.5), 1)
+
+    useTrackerStore.getState().applyUndo()
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.revisionLog![1].timestamp).toBeGreaterThan(oneDayAgo)
+  })
 })

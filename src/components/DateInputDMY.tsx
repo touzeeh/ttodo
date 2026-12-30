@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Calendar, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { cn } from '../lib/cn'
@@ -23,6 +24,7 @@ export function DateInputDMY({
   onChange,
   urgent = false,
 }: DateInputDMYProps) {
+  const prefersReducedMotion = useReducedMotion()
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
@@ -122,27 +124,46 @@ export function DateInputDMY({
           </button>
         </div>
 
-        {value && (
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(null)
-              setError(null)
-              onChange(null)
-            }}
-            aria-label="Clear exam date"
-            className="inline-flex size-[44px] items-center justify-center rounded-lg text-ink-muted transition-all hover:bg-surface-subtle hover:text-ink active:scale-[0.94]"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        )}
+        <AnimatePresence>
+          {value && (
+            <motion.button
+              key="clear-date"
+              type="button"
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
+              transition={{ duration: 0.15 }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setDraft(null)
+                setError(null)
+                onChange(null)
+              }}
+              aria-label="Clear exam date"
+              className="inline-flex size-[44px] items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
 
-      {error && (
-        <span className="text-xs font-medium text-ink-muted" role="alert">
-          {error}
-        </span>
-      )}
+      <AnimatePresence>
+        {error && (
+          <motion.span
+            key="date-error"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="text-xs font-medium text-ink-muted"
+            role="alert"
+          >
+            {error}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

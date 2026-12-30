@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Activity, AlertTriangle, Check, ChevronRight, X } from 'lucide-react'
+import { Activity, AlertTriangle, Check, ChevronDown, ChevronRight, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import { burstConfettiFromElement } from '../lib/confetti'
@@ -12,6 +12,7 @@ import {
   getLiveAlertQueue,
   type LiveAlertItem,
 } from '../utils/forgettingCurve'
+import { RevisionDateTimePopover } from './RevisionDateTimePopover'
 
 interface AlertDockProps {
   nowMs: number
@@ -30,9 +31,12 @@ function AlertRow({
   accent: string
   theme: 'light' | 'dark'
   onJump: () => void
-  onRevise: () => void
+  onRevise: (timestampMs?: number) => void
 }) {
+  const prefersReducedMotion = useReducedMotion()
   const btnRef = useRef<HTMLButtonElement>(null)
+  const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null)
+  const pickerOpen = pickerAnchor !== null
   const retentionText = formatRetentionPercent(item.metrics.retentionPercent, true)
   const isCritical = item.metrics.tier === 'critical'
   const isDueSoon = item.metrics.tier === 'due-soon'
@@ -43,10 +47,11 @@ function AlertRow({
   return (
     <motion.li
       layout="position"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: 18 }}
-      transition={{ duration: 0.2 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 22, scale: 0.95 }}
+      whileHover={prefersReducedMotion ? undefined : { y: -1.5 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
         'rounded-2xl border p-3 transition-colors',
         isCritical
@@ -100,23 +105,63 @@ function AlertRow({
           Curve
         </button>
 
-        <button
-          ref={btnRef}
-          type="button"
-          onClick={() => {
-            burstConfettiFromElement(btnRef.current, accent)
-            playCelebrateChord()
-            onRevise()
-          }}
-          style={{
-            backgroundColor: accent,
-            color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
-          }}
-          className="btn-press inline-flex min-h-[36px] items-center gap-1 rounded-xl px-3 text-xs font-semibold shadow-sm hover:brightness-105"
-        >
-          <Check className="size-3.5" strokeWidth={2.6} aria-hidden="true" />
-          Revise Done
-        </button>
+        <div className="inline-flex shrink-0 items-stretch overflow-hidden rounded-xl shadow-sm">
+          <motion.button
+            ref={btnRef}
+            type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+            onClick={() => {
+              burstConfettiFromElement(btnRef.current, accent)
+              playCelebrateChord()
+              onRevise()
+            }}
+            style={{
+              backgroundColor: accent,
+              color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-semibold transition-[filter] hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+          >
+            <Check className="size-3.5" strokeWidth={2.6} aria-hidden="true" />
+            <span>Revise Done</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
+            onClick={(e) => setPickerAnchor((prev) => (prev ? null : e.currentTarget))}
+            aria-label={`Choose date and time for ${item.subjectName} ${item.unitName}`}
+            aria-expanded={pickerOpen}
+            aria-haspopup="dialog"
+            title="Log exact date & time"
+            style={{
+              backgroundColor: accent,
+              color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
+              borderLeftColor:
+                theme === 'dark' ? 'rgba(11,17,32,0.2)' : 'rgba(255,255,255,0.32)',
+            }}
+            className="inline-flex min-h-[36px] w-7 items-center justify-center border-l transition-[filter] hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+          >
+            <motion.span
+              animate={{ rotate: pickerOpen ? 180 : 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center justify-center"
+            >
+              <ChevronDown className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+            </motion.span>
+          </motion.button>
+        </div>
+
+        <RevisionDateTimePopover
+          open={pickerOpen}
+          anchorEl={pickerAnchor}
+          title={`${item.subjectName} · ${item.unitName}`}
+          stageForPreview={item.metrics.highestStage ?? 'studied'}
+          hasPyqs={item.metrics.hasPyqBonus}
+          accent={accent}
+          theme={theme}
+          onClose={() => setPickerAnchor(null)}
+          onConfirm={(ts) => onRevise(ts)}
+        />
       </div>
     </motion.li>
   )
@@ -175,7 +220,16 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
               : 'var(--ink-muted)',
           }}
         >
-          {criticalCount} &lt; 60%
+          <motion.span
+            key={criticalCount}
+            initial={prefersReducedMotion ? false : { scale: 1.2, opacity: 0.7 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+            className="inline-block"
+          >
+            {criticalCount}
+          </motion.span>{' '}
+          &lt; 60%
         </span>
         {rightSlot}
       </div>
@@ -201,7 +255,7 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
                   setDrawerOpen(false)
                   onJumpToCurve(item.subjectId, item.unitId)
                 }}
-                onRevise={() => markUnitRevisedNow(item.subjectId, item.unitId)}
+                onRevise={(ts) => markUnitRevisedNow(item.subjectId, item.unitId, ts)}
               />
             ))}
           </AnimatePresence>
@@ -221,51 +275,69 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
           className="sticky"
           style={{ top: 84 }}
         >
-          {collapsed ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed(false)}
-              className="bento-glass btn-press flex flex-col items-center gap-2 rounded-2xl px-2.5 py-4 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              aria-label="Expand Revise Now alert dock"
-            >
-              <AlertTriangle
-                className={cn('size-4', hasCritical ? 'text-rose-500' : 'text-ink-muted')}
-                aria-hidden="true"
-              />
-              <span className="font-numeric text-xs font-bold tabular-nums">
-                {criticalCount}
-              </span>
-            </button>
-          ) : (
-            <div
-              className="bento-glass flex w-[290px] flex-col overflow-hidden rounded-3xl"
-              style={{ maxHeight: 'calc(100vh - 104px)' }}
-            >
-              {renderHeader(
-                <button
-                  type="button"
-                  onClick={() => setCollapsed(true)}
-                  aria-label="Collapse alert dock"
-                  title="Collapse"
-                  className="inline-flex size-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                >
-                  <ChevronRight className="size-4" aria-hidden="true" />
-                </button>,
-              )}
-              {renderList()}
-            </div>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {collapsed ? (
+              <motion.button
+                key="dock-collapsed"
+                type="button"
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: 10 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: 10 }}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => setCollapsed(false)}
+                className="bento-glass flex flex-col items-center gap-2 rounded-2xl px-2.5 py-4 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                aria-label="Expand Revise Now alert dock"
+              >
+                <AlertTriangle
+                  className={cn('size-4', hasCritical ? 'text-rose-500' : 'text-ink-muted')}
+                  aria-hidden="true"
+                />
+                <span className="font-numeric text-xs font-bold tabular-nums">
+                  {criticalCount}
+                </span>
+              </motion.button>
+            ) : (
+              <motion.div
+                key="dock-expanded"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 16, scale: 0.97 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="bento-glass flex w-[310px] flex-col overflow-hidden rounded-3xl"
+                style={{ maxHeight: 'calc(100vh - 104px)' }}
+              >
+                {renderHeader(
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                    onClick={() => setCollapsed(true)}
+                    aria-label="Collapse alert dock"
+                    title="Collapse"
+                    className="inline-flex size-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </motion.button>,
+                )}
+                {renderList()}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </aside>
 
       {/* Mobile / Tablet floating trigger + slide-over glass drawer (< xl) */}
       <div className="xl:hidden">
-        <button
+        <motion.button
           type="button"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 20, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 28, delay: 0.16 }}
           onClick={() => setDrawerOpen(true)}
           aria-label={`Open Revise Now alerts (${criticalCount} below 60%)`}
           style={{ backgroundColor: 'var(--surface-solid)' }}
-          className="btn-press fixed bottom-5 right-4 z-40 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-bold text-ink shadow-2xl"
+          className="fixed bottom-5 right-4 z-40 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-bold text-ink shadow-2xl"
         >
           <span className="relative flex size-2.5" aria-hidden="true">
             {hasCritical && !prefersReducedMotion && (
@@ -279,10 +351,16 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
             />
           </span>
           <span>Revise Now</span>
-          <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 font-numeric text-xs font-bold tabular-nums text-rose-600">
+          <span
+            className="rounded-full px-1.5 py-0.5 font-numeric text-xs font-bold tabular-nums"
+            style={{
+              backgroundColor: theme === 'dark' ? 'rgba(244,63,94,0.22)' : '#FDECEF',
+              color: theme === 'dark' ? '#FDA4AF' : '#B91C1C',
+            }}
+          >
             {criticalCount}
           </span>
-        </button>
+        </motion.button>
 
         <AnimatePresence>
           {drawerOpen && (

@@ -1,7 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Activity,
-  BarChart3,
   BookOpen,
   Download,
   Home,
@@ -32,7 +31,7 @@ interface PaletteItem {
   label: string
   hint?: string
   color?: string
-  icon: 'subject' | 'unit' | 'export' | 'theme' | 'sound' | 'home' | 'progress'
+  icon: 'subject' | 'unit' | 'export' | 'theme' | 'sound' | 'home'
   action: () => void
 }
 
@@ -81,13 +80,6 @@ export function CommandPalette({
         action: () => onNavigate('/'),
       },
       {
-        id: 'nav-progress',
-        group: 'Quick actions',
-        label: 'Go to Progress & Study Heatmap',
-        icon: 'progress',
-        action: () => onNavigate('/progress'),
-      },
-      {
         id: 'action-theme',
         group: 'Quick actions',
         label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
@@ -122,8 +114,10 @@ export function CommandPalette({
           const a = document.createElement('a')
           a.href = url
           a.download = `revision-tracker-backup-${today}.json`
+          document.body.appendChild(a)
           a.click()
-          URL.revokeObjectURL(url)
+          a.remove()
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000)
           recordBackup()
         },
       },
@@ -216,7 +210,6 @@ export function CommandPalette({
   const renderIcon = (item: PaletteItem) => {
     switch (item.icon) {
       case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'progress': return <BarChart3 className="size-4 text-ink-muted" aria-hidden="true" />
       case 'export': return <Download className="size-4 text-ink-muted" aria-hidden="true" />
       case 'theme': return theme === 'dark' ? <Sun className="size-4 text-amber-400" aria-hidden="true" /> : <Moon className="size-4 text-ink-muted" aria-hidden="true" />
       case 'sound': return soundMuted ? <Volume2 className="size-4 text-ink-muted" aria-hidden="true" /> : <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
@@ -275,31 +268,52 @@ export function CommandPalette({
                 </li>
               ) : (
                 filtered.map((item, idx) => (
-                  <li key={item.id} role="option" aria-selected={idx === activeIdx}>
-                    <button
+                  <motion.li
+                    key={item.id}
+                    role="option"
+                    aria-selected={idx === activeIdx}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: prefersReducedMotion ? 0 : Math.min(0.18, idx * 0.015), duration: 0.16 }}
+                    className="relative"
+                  >
+                    <motion.button
                       type="button"
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => {
                         item.action()
                         closeAndReset()
                       }}
-                      className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
+                      className={`relative flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
                         idx === activeIdx
-                          ? 'bg-surface-subtle font-semibold text-ink'
-                          : 'text-ink-muted hover:bg-surface-subtle/60 hover:text-ink'
+                          ? 'font-semibold text-ink'
+                          : 'text-ink-muted hover:text-ink'
                       }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      {idx === activeIdx && (
+                        <motion.span
+                          layoutId="palette-active-row"
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 480, damping: 36 }
+                          }
+                          className="absolute inset-0 rounded-xl bg-surface-subtle"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10 flex min-w-0 items-center gap-2.5">
                         {renderIcon(item)}
                         <span className="truncate text-ink">{item.label}</span>
                       </span>
                       {item.hint && (
-                        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
+                        <span className="relative z-10 shrink-0 text-xs text-ink-muted tabular-nums">
                           {item.hint}
                         </span>
                       )}
-                    </button>
-                  </li>
+                    </motion.button>
+                  </motion.li>
                 ))
               )}
             </ul>

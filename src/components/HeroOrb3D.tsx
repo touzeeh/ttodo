@@ -23,8 +23,10 @@ export function HeroOrb3D({ percent, isUrgent = false }: HeroOrb3DProps) {
   const gradEnd = isUrgent ? '#C81E35' : '#8B2FD0'
 
   return (
-    <div
-      className="relative flex size-[128px] shrink-0 items-center justify-center sm:size-[144px]"
+    <motion.div
+      whileHover={prefersReducedMotion ? undefined : { scale: 1.05 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+      className="hero-orb-float relative flex size-[128px] shrink-0 items-center justify-center sm:size-[144px]"
       style={{ perspective: '600px' }}
       aria-label={`Overall exam readiness ${clamped} percent`}
     >
@@ -111,6 +113,6 @@ export function HeroOrb3D({ percent, isUrgent = false }: HeroOrb3DProps) {
           ready
         </span>
       </div>
-    </div>
+    </motion.div>
   )
 }

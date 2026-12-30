@@ -41,20 +41,20 @@ export function AmbientMeshBackground() {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
     >
       <div
-        className="absolute -left-[12%] -top-[18%] h-[58vh] w-[58vw] rounded-full blur-[90px]"
-        style={{ background: 'var(--mesh-a)', transform: 'translate3d(0,0,0)' }}
+        className="mesh-orb-a absolute -left-[12%] -top-[18%] h-[58vh] w-[58vw] rounded-full blur-[90px] will-change-transform"
+        style={{ background: 'var(--mesh-a)' }}
       />
       <div
-        className="absolute -right-[10%] top-[6%] h-[52vh] w-[48vw] rounded-full blur-[100px]"
-        style={{ background: 'var(--mesh-b)', transform: 'translate3d(0,0,0)' }}
+        className="mesh-orb-b absolute -right-[10%] top-[6%] h-[52vh] w-[48vw] rounded-full blur-[100px] will-change-transform"
+        style={{ background: 'var(--mesh-b)' }}
       />
       <div
-        className="absolute -bottom-[14%] left-[18%] h-[48vh] w-[52vw] rounded-full blur-[96px]"
-        style={{ background: 'var(--mesh-c)', transform: 'translate3d(0,0,0)' }}
+        className="mesh-orb-c absolute -bottom-[14%] left-[18%] h-[48vh] w-[52vw] rounded-full blur-[96px] will-change-transform"
+        style={{ background: 'var(--mesh-c)' }}
       />
       <div
-        className="absolute bottom-[18%] right-[12%] h-[36vh] w-[36vw] rounded-full blur-[92px]"
-        style={{ background: 'var(--mesh-d)', transform: 'translate3d(0,0,0)' }}
+        className="mesh-orb-a absolute bottom-[18%] right-[12%] h-[36vh] w-[36vw] rounded-full blur-[92px] will-change-transform"
+        style={{ background: 'var(--mesh-d)', animationDelay: '-9s' }}
       />
       {!prefersReducedMotion && (
         <MeshTracker x={x} y={y} sy={sy} />

@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Download, RotateCcw, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { validateBackupJson, type BackupSummary } from '../lib/schema'
@@ -10,6 +11,7 @@ interface RecoveryViewProps {
 }
 
 export function RecoveryView({ error }: RecoveryViewProps) {
+  const prefersReducedMotion = useReducedMotion()
   const replaceAllData = useTrackerStore((s) => s.replaceAllData)
   const resetAllData = useTrackerStore((s) => s.resetAllData)
 
@@ -60,7 +62,12 @@ export function RecoveryView({ error }: RecoveryViewProps) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-12 sm:px-6">
-      <div className="rounded-xl border border-line-strong bg-surface p-6 sm:p-8">
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="bento-glass rounded-3xl p-6 sm:p-8"
+      >
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink text-balance">
           Saved data could not be loaded
         </h1>
@@ -106,31 +113,46 @@ export function RecoveryView({ error }: RecoveryViewProps) {
           </button>
         </div>
 
-        {importError && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg bg-surface-subtle px-3 py-2 text-sm text-ink"
-          >
-            {importError}
-          </p>
-        )}
-
-        {pendingImport && (
-          <div className="mt-4 rounded-lg border border-line-strong bg-paper p-4">
-            <p className="text-sm font-medium text-ink">
-              Valid backup: {pendingImport.summary.subjects} subjects,{' '}
-              {pendingImport.summary.totalTicks} ticks.
-            </p>
-            <button
-              type="button"
-              onClick={() => replaceAllData(pendingImport.data)}
-              className="mt-3 min-h-[44px] w-full rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-all hover:opacity-90 active:scale-[0.97]"
+        <AnimatePresence>
+          {importError && (
+            <motion.p
+              key="recovery-import-error"
+              role="alert"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-4 rounded-lg bg-surface-subtle px-3 py-2 text-sm text-ink"
             >
-              Restore &ldquo;{pendingImport.fileName}&rdquo;
-            </button>
-          </div>
-        )}
-      </div>
+              {importError}
+            </motion.p>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {pendingImport && (
+            <motion.div
+              key="recovery-pending-import"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className="mt-4 rounded-lg border border-line-strong bg-paper p-4"
+            >
+              <p className="text-sm font-medium text-ink">
+                Valid backup: {pendingImport.summary.subjects} subjects,{' '}
+                {pendingImport.summary.totalTicks} ticks.
+              </p>
+              <motion.button
+                type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                onClick={() => replaceAllData(pendingImport.data)}
+                className="mt-3 min-h-[44px] w-full rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90"
+              >
+                Restore &ldquo;{pendingImport.fileName}&rdquo;
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
 
       <ResetDialog
         open={resetOpen}
