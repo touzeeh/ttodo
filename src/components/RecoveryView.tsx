@@ -66,7 +66,7 @@ export function RecoveryView({ error }: RecoveryViewProps) {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="bento-glass rounded-3xl p-6 sm:p-8"
+        className="glass-surface rounded-3xl p-6 sm:p-8"
       >
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink text-balance">
           Saved data could not be loaded

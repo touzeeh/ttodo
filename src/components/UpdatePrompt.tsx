@@ -23,7 +23,7 @@ export function UpdatePrompt() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="bento-glass pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-2xl px-4 py-2 text-sm text-ink shadow-xl"
+            className="glass-surface pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-2xl px-4 py-2 text-sm text-ink shadow-xl"
           >
             <span className="min-w-0 flex-1 leading-snug">
               New version ready. Saved data stays untouched.

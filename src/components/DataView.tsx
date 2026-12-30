@@ -1,9 +1,14 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Download,
   FileSpreadsheet,
+  Loader2,
+  LogOut,
   Printer,
+  RefreshCw,
   RotateCcw,
   Upload,
   Volume2,
@@ -35,9 +40,18 @@ import {
 import { DateInputDMY } from './DateInputDMY'
 import { ResetDialog } from './ResetDialog'
 
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error'
+
 interface DataViewProps {
   today: string
   nowMs?: number
+  userEmail?: string | null
+  cloudStatus?: CloudSyncStatus
+  cloudError?: string | null
+  lastSyncedAt?: string | null
+  onNavigate?: (path: string) => void
+  onSyncNow?: () => void
+  onSignOut?: () => void
 }
 
 function formatSavedAgo(iso: string | null, nowMs?: number): string {
@@ -55,10 +69,21 @@ function formatSavedAgo(iso: string | null, nowMs?: number): string {
   return t ? `Saved at ${t}` : 'Saved locally'
 }
 
-export function DataView({ today, nowMs }: DataViewProps) {
+export function DataView({
+  today,
+  nowMs,
+  userEmail = null,
+  cloudStatus = 'idle',
+  cloudError = null,
+  lastSyncedAt = null,
+  onNavigate,
+  onSyncNow,
+  onSignOut,
+}: DataViewProps) {
   const prefersReducedMotion = useReducedMotion()
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
   const subjects = useTrackerStore((s) => s.subjects)
+  const theme = useTrackerStore((s) => s.theme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
   const saveError = useTrackerStore((s) => s.saveError)
@@ -106,7 +131,7 @@ export function DataView({ today, nowMs }: DataViewProps) {
     const payload = createBackupPayload({
       firstExamDate,
       subjects,
-      theme: 'light',
+      theme,
       lastSavedAt,
       lastBackupAt: exportedIso,
     })
@@ -170,18 +195,110 @@ export function DataView({ today, nowMs }: DataViewProps) {
       transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="mx-auto max-w-[920px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
     >
-      <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--card-shadow)] sm:p-8">
+      <div className="glass-surface rounded-2xl p-5 sm:p-8">
         <header className="border-b border-line pb-6">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             Data &amp; Timetable
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Everything saves automatically in this browser. Manage exam dates,
-            daily targets, backups, and printable checklists below.
+            Everything saves automatically in this browser. Sign in to sync across
+            devices, manage exam dates, daily targets, and backups below.
           </p>
         </header>
 
         <div className="divide-y divide-line">
+          {/* Account & Cloud Sync */}
+          <section className="py-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-semibold text-ink">
+                  Account &amp; cloud sync
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {userEmail
+                    ? 'Your subjects, ticks, notes, and forgetting curves sync automatically via Supabase.'
+                    : 'Sign in once on any browser to back up and restore all your progress automatically.'}
+                </p>
+              </div>
+              {userEmail && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink">
+                  {cloudStatus === 'syncing' ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin text-ink-muted" aria-hidden="true" />
+                      <span>Syncing...</span>
+                    </>
+                  ) : cloudStatus === 'error' ? (
+                    <>
+                      <CloudOff className="size-3.5 text-[var(--exam-urgent)]" aria-hidden="true" />
+                      <span className="text-[var(--exam-urgent)]">Sync error</span>
+                    </>
+                  ) : (
+                    <>
+                      <Cloud className="size-3.5 text-[var(--status-done-fg)]" aria-hidden="true" />
+                      <span>Synced</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+
+            {userEmail ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-subtle/60 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">{userEmail}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                    {cloudError
+                      ? cloudError
+                      : lastSyncedAt
+                        ? `Last cloud sync: ${formatSavedAgo(lastSyncedAt, nowMs).replace(/^Last saved:\s*/i, '')}`
+                        : 'Connected to Supabase'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onSyncNow && (
+                    <button
+                      type="button"
+                      onClick={onSyncNow}
+                      disabled={cloudStatus === 'syncing'}
+                      className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+                    >
+                      <RefreshCw className={`size-3.5 ${cloudStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden="true" />
+                      Sync now
+                    </button>
+                  )}
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={onSignOut}
+                      className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-subtle"
+                    >
+                      <LogOut className="size-3.5" aria-hidden="true" />
+                      Sign out
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('/login')}
+                  className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] hover:opacity-92"
+                >
+                  <Cloud className="size-4" aria-hidden="true" />
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('/signup')}
+                  className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+                >
+                  Create account
+                </button>
+              </div>
+            )}
+          </section>
+
           {/* Autosave status */}
           <section className="py-6">
             <div className="flex flex-wrap items-center justify-between gap-2">

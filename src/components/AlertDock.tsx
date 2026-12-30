@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { burstConfettiFromElement } from '../lib/confetti'
 import { playCelebrateChord } from '../lib/sound'
 import { getSubjectAccent } from '../lib/subject-colors'
@@ -11,6 +11,7 @@ import {
   getLiveAlertQueue,
   type LiveAlertItem,
 } from '../utils/forgettingCurve'
+import { MagneticButton } from './MagneticButton'
 import { RevisionDateTimePopover } from './RevisionDateTimePopover'
 
 interface AlertDockProps {
@@ -26,16 +27,17 @@ type SemesterFilter = 'all' | 3 | 2
 function QueueRow({
   item,
   accent,
+  theme,
   onJump,
   onRevise,
 }: {
   item: LiveAlertItem
   accent: string
+  theme: 'light' | 'dark'
   onJump: () => void
   onRevise: (timestampMs?: number) => void
 }) {
   const prefersReducedMotion = useReducedMotion()
-  const btnRef = useRef<HTMLButtonElement>(null)
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null)
   const pickerOpen = pickerAnchor !== null
   const retentionText = formatRetentionPercent(item.metrics.retentionPercent, true)
@@ -49,10 +51,10 @@ function QueueRow({
   return (
     <motion.li
       layout="position"
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 16 }}
-      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      initial={prefersReducedMotion ? false : { opacity: 0, x: 14 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 24, height: 0 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="py-3.5 first:pt-2"
     >
       <div className="flex items-start justify-between gap-3">
@@ -62,27 +64,35 @@ function QueueRow({
           className="group min-w-0 flex-1 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
           <div className="flex items-center gap-2">
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: dotColor }}
-              aria-hidden="true"
-            />
+            <span className="relative flex size-2.5 shrink-0 items-center justify-center" aria-hidden="true">
+              {isCritical && !prefersReducedMotion && (
+                <span className="absolute inset-0 animate-ping rounded-full bg-red-500/75" />
+              )}
+              <span
+                className="relative size-2 rounded-full"
+                style={{ backgroundColor: dotColor }}
+              />
+            </span>
             <span className="truncate text-sm font-medium text-ink group-hover:underline group-hover:underline-offset-2">
               {item.subjectName} · {item.unitName}
             </span>
           </div>
-          <p className="mt-1 pl-4 text-xs text-ink-muted tabular-nums">
+          <p className="mt-1 pl-[18px] text-xs text-ink-muted tabular-nums">
             {lastStudiedShort ? `Last ${lastStudiedShort} · ` : ''}
             {item.metrics.overdueLabel}
           </p>
         </button>
 
-        <span className="shrink-0 font-numeric text-sm font-medium text-ink tabular-nums">
+        <span
+          className={`shrink-0 font-numeric text-sm font-medium tabular-nums ${
+            isCritical ? 'text-[var(--exam-urgent)]' : 'text-ink'
+          }`}
+        >
           {retentionText}
         </span>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 pl-4">
+      <div className="mt-2.5 flex items-center justify-between gap-2 pl-[18px]">
         <button
           type="button"
           onClick={onJump}
@@ -92,19 +102,18 @@ function QueueRow({
         </button>
 
         <div className="inline-flex shrink-0 items-stretch overflow-hidden rounded-lg border border-line-strong bg-surface-subtle">
-          <button
-            ref={btnRef}
-            type="button"
-            onClick={() => {
-              burstConfettiFromElement(btnRef.current, accent)
+          <MagneticButton
+            pull={3}
+            onClick={(e) => {
+              burstConfettiFromElement(e.currentTarget, accent)
               playCelebrateChord()
               onRevise()
             }}
-            className="btn-press inline-flex min-h-[36px] items-center gap-1.5 px-3 text-xs font-medium text-ink hover:bg-surface"
+            className="inline-flex min-h-[36px] items-center gap-1.5 px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
           >
             <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
             <span>Revise Done</span>
-          </button>
+          </MagneticButton>
 
           <button
             type="button"
@@ -129,7 +138,7 @@ function QueueRow({
           stageForPreview={item.metrics.highestStage ?? 'studied'}
           hasPyqs={item.metrics.hasPyqBonus}
           accent={accent}
-          theme="light"
+          theme={theme}
           onClose={() => setPickerAnchor(null)}
           onConfirm={(ts) => onRevise(ts)}
         />
@@ -148,6 +157,7 @@ export function AlertDock({
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
+  const theme = useTrackerStore((s) => s.theme)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
 
   const [search, setSearch] = useState('')
@@ -206,7 +216,7 @@ export function AlertDock({
                 ? { duration: 0 }
                 : { type: 'spring', stiffness: 360, damping: 36 }
             }
-            className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-l border-line bg-surface shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-l border-line-strong bg-[var(--surface-solid)] shadow-2xl"
           >
             <div className="shrink-0 border-b border-line px-5 pb-3.5 pt-4">
               <div className="flex items-center justify-between gap-3">
@@ -287,7 +297,8 @@ export function AlertDock({
                         <QueueRow
                           key={`${item.subjectId}-${item.unitId}`}
                           item={item}
-                          accent={getSubjectAccent(item.subjectId, 'light')}
+                          accent={getSubjectAccent(item.subjectId, theme)}
+                          theme={theme}
                           onJump={() => {
                             onClose()
                             onJumpToCurve(item.subjectId, item.unitId)

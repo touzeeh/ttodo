@@ -208,7 +208,7 @@ export function UnitCurveModal({
                 ? { duration: 0 }
                 : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
             }
-            className="subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl sm:p-6"
+            className="subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-line-strong bg-[var(--surface-solid)] p-5 shadow-2xl sm:p-6"
           >
             {/* Calm Header */}
             <div className="flex items-start justify-between gap-4">
@@ -461,6 +461,20 @@ export function UnitCurveModal({
                           stroke={theme === 'dark' ? 'rgba(242,244,248,0.2)' : 'rgba(20,23,31,0.18)'}
                           strokeWidth="1"
                         />
+                        {!prefersReducedMotion && (
+                          <motion.circle
+                            cx={nowX}
+                            cy={nowY}
+                            fill={accent}
+                            initial={{ r: 5, opacity: 0.45 }}
+                            animate={{ r: [5, 13, 5], opacity: [0.45, 0, 0.45] }}
+                            transition={{
+                              duration: 2.2,
+                              repeat: Infinity,
+                              ease: 'easeInOut',
+                            }}
+                          />
+                        )}
                         <circle
                           cx={nowX}
                           cy={nowY}

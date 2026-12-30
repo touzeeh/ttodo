@@ -451,7 +451,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         className="mt-2 rounded-2xl border border-line bg-surface p-5 shadow-[var(--glass-shadow)] sm:p-6"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-4">
+          <div className="group flex min-w-0 items-start gap-4">
             <motion.div
               layoutId={`subject-art-${subject.id}`}
               transition={
@@ -599,7 +599,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, x: [0, -4, 4, -2, 0] }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="bento-glass mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
+            className="glass-surface mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
           >
             <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
             <span>{lockNotice}</span>
@@ -880,7 +880,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     else rowRefs.current.delete(unit.id)
                   }}
                   className={cn(
-                    'bento-glass rounded-2xl p-3.5',
+                    'glass-surface rounded-2xl p-3.5',
                     isHighlighted && 'ring-2 ring-[var(--focus-ring)]',
                   )}
                 >
@@ -979,7 +979,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
               const id = addUnit(subject.id)
               if (id) setEditingUnitId(id)
             }}
-            className="bento-glass inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
+            className="glass-surface inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
           >
             <Plus className="size-4" aria-hidden="true" />
             Add unit

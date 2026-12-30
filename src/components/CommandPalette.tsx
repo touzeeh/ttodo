@@ -1,12 +1,16 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Activity,
+  BarChart3,
   BookOpen,
+  Cloud,
   Database,
   Download,
   FileSpreadsheet,
   Home,
+  Moon,
   Search,
+  Sun,
   Timer,
   Volume2,
   VolumeX,
@@ -22,6 +26,7 @@ interface CommandPaletteProps {
   open: boolean
   nowMs: number
   today: string
+  userEmail?: string | null
   onClose: () => void
   onNavigate: (path: string) => void
   onOpenUnitCurve: (subjectId: string, unitId: string) => void
@@ -34,7 +39,7 @@ interface PaletteItem {
   label: string
   hint?: string
   color?: string
-  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home'
+  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home' | 'progress' | 'theme' | 'auth'
   action: () => void
 }
 
@@ -42,6 +47,7 @@ export function CommandPalette({
   open,
   nowMs,
   today,
+  userEmail = null,
   onClose,
   onNavigate,
   onOpenUnitCurve,
@@ -50,6 +56,8 @@ export function CommandPalette({
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
+  const theme = useTrackerStore((s) => s.theme)
+  const toggleTheme = useTrackerStore((s) => s.toggleTheme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const soundMuted = useTrackerStore((s) => s.soundMuted)
   const toggleSoundMuted = useTrackerStore((s) => s.toggleSoundMuted)
@@ -82,11 +90,34 @@ export function CommandPalette({
         action: () => onNavigate('/'),
       },
       {
+        id: 'nav-progress',
+        group: 'Quick actions',
+        label: 'Go to Progress',
+        hint: 'Radar & heatmap',
+        icon: 'progress',
+        action: () => onNavigate('/progress'),
+      },
+      {
         id: 'nav-data',
         group: 'Quick actions',
         label: 'Data & Exam Timetable',
         icon: 'data',
         action: () => onNavigate('/data'),
+      },
+      {
+        id: 'nav-auth',
+        group: 'Quick actions',
+        label: userEmail ? 'Manage Account & Sync' : 'Sign in / Create Account',
+        hint: userEmail ? userEmail.split('@')[0] : 'Supabase',
+        icon: 'auth',
+        action: () => onNavigate(userEmail ? '/data' : '/login'),
+      },
+      {
+        id: 'action-theme',
+        group: 'Quick actions',
+        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        icon: 'theme',
+        action: toggleTheme,
       },
       {
         id: 'action-timer',
@@ -124,7 +155,7 @@ export function CommandPalette({
           const payload = createBackupPayload({
             firstExamDate,
             subjects,
-            theme: 'light',
+            theme,
             lastSavedAt,
             lastBackupAt: new Date().toISOString(),
           })
@@ -143,14 +174,14 @@ export function CommandPalette({
       group: 'Subjects',
       label: s.name,
       hint: `Semester ${s.semester}`,
-      color: getSubjectAccent(s.id, 'light'),
+      color: getSubjectAccent(s.id, theme),
       icon: 'subject',
       action: () => onNavigate(`/subject/${encodeURIComponent(s.id)}`),
     }))
 
     const unitItems: PaletteItem[] = []
     for (const s of subjects) {
-      const color = getSubjectAccent(s.id, 'light')
+      const color = getSubjectAccent(s.id, theme)
       for (const u of s.units) {
         const m = getUnitRetentionMetrics(u, nowMs)
         const statusHint =
@@ -182,8 +213,11 @@ export function CommandPalette({
     recordBackup,
     soundMuted,
     subjects,
+    theme,
     today,
     toggleSoundMuted,
+    toggleTheme,
+    userEmail,
   ])
 
   const filtered = useMemo(() => {
@@ -224,6 +258,9 @@ export function CommandPalette({
   const renderIcon = (item: PaletteItem) => {
     switch (item.icon) {
       case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'progress': return <BarChart3 className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'auth': return <Cloud className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'theme': return theme === 'dark' ? <Sun className="size-4 text-ink-muted" aria-hidden="true" /> : <Moon className="size-4 text-ink-muted" aria-hidden="true" />
       case 'data': return <Database className="size-4 text-ink-muted" aria-hidden="true" />
       case 'timer': return <Timer className="size-4 text-ink-muted" aria-hidden="true" />
       case 'csv': return <FileSpreadsheet className="size-4 text-ink-muted" aria-hidden="true" />
@@ -256,7 +293,7 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-line-strong bg-[var(--surface-solid)] shadow-2xl"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />

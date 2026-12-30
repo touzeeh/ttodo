@@ -56,16 +56,25 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   expect(stats.lastBackupAt).toBeNull()
 
   await expect(page).toHaveTitle('T TO DO')
-  await expect(page.getByText('24% ready')).toBeVisible()
+  await expect(page.getByLabel('24%')).toBeVisible()
+  await expect(page.getByText('41 of 50 units studied')).toBeVisible()
   // Redundant Today section removed in favor of the unified Revise Now dock
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
   await expect(page.getByText(/revisions\/day/i)).toBeVisible()
-  // The 3 icon buttons are removed from the navbar
+  // Navbar includes Progress, Sign in, and animated ThemeMorphToggle
   await expect(page.getByRole('button', { name: /open command palette/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /mute sound effects/i })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /switch to dark mode/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /switch to dark mode/i })).toBeVisible()
+
+  // Theme morph toggle switches html data-theme light <-> dark
+  await tapOrClick(page, page.getByRole('button', { name: /switch to dark mode/i }), isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await tapOrClick(page, page.getByRole('button', { name: /switch to light mode/i }), isMobile)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   // Command palette still opens cleanly via Ctrl+K keyboard shortcut
   await page.keyboard.press('Control+k')
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
@@ -161,18 +170,28 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('button', { name: /Unit 1, R1 done/i })).toBeVisible()
   await expect(page.getByRole('button', { name: longName, exact: true })).toBeVisible()
 
-  await page.goto('/', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('button', { name: 'Progress', exact: true })).toHaveCount(0)
+  await page.goto('/progress', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Radar chart of subject readiness/i })).toBeVisible()
+  await expect(page.getByRole('grid', { name: /12-week daily revision activity grid/i })).toBeVisible()
+  expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  )
+
+  await page.goto('/login', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { name: 'Sign in to T TO DO' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Continue without account/i })).toBeVisible()
+  await tapOrClick(page, page.getByRole('button', { name: 'Create account', exact: true }), isMobile)
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   )
 
   await page.goto('/data', { waitUntil: 'networkidle' })
   await expect(page.getByRole('heading', { name: 'Data & Timetable' })).toBeVisible()
-  // Light-mode only: dark/light switch removed; Preferences, Daily goal, Exam timetable, and Sound work cleanly
+  await expect(page.getByRole('heading', { name: 'Account & cloud sync' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Exam timetable' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Dark', exact: true })).toHaveCount(0)
   await tapOrClick(page, page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true }), isMobile)
   await expect(page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await tapOrClick(page, page.getByRole('button', { name: /Sound on/i }), isMobile)
@@ -251,8 +270,8 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   }, STORAGE_KEY)
 
   await page.reload({ waitUntil: 'networkidle' })
-  // Light-mode only: legacy dark preference coerces cleanly to light without wiping ticks
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  // Legacy v2 dark preference is preserved cleanly when migrated
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
   // All old ticks survived (including legacy PYQs in storage)
