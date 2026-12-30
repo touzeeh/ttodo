@@ -118,6 +118,7 @@ interface TrackerState extends PersistedData {
     unitId: string,
     confidence: ConfidenceLevel,
   ) => void
+  setUnitNotes: (subjectId: string, unitId: string, notes: string) => void
   renameUnit: (subjectId: string, unitId: string, newName: string) => void
   addUnit: (subjectId: string, name?: string) => string | null
   removeUnit: (subjectId: string, unitId: string) => void
@@ -318,12 +319,12 @@ const safeLocalStorage: StateStorage = {
   },
 }
 
-function applyThemeToDocument(theme: ThemeMode): void {
+function applyThemeToDocument(_theme: ThemeMode): void {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.setAttribute('data-theme', 'light')
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#0B1120' : '#F2F5FC')
+    meta.setAttribute('content', '#F6F7F9')
   }
 }
 
@@ -394,11 +395,11 @@ function reconcileFromDisk(): boolean {
   }
 
   lastSeenRaw = raw
-  applyThemeToDocument(check.data.theme)
+  applyThemeToDocument('light')
   useTrackerStore.setState({
     firstExamDate: check.data.firstExamDate,
     subjects: check.data.subjects,
-    theme: check.data.theme,
+    theme: 'light',
     lastSavedAt: check.data.lastSavedAt,
     lastBackupAt: check.data.lastBackupAt,
     undoToast: null,
@@ -892,6 +893,25 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
+      setUnitNotes: (subjectId, unitId, notes) => {
+        if (!reconcileFromDisk()) return
+        const state = get()
+        if (state.loadError) return
+        set({
+          subjects: state.subjects.map((s) =>
+            s.id !== subjectId
+              ? s
+              : {
+                  ...s,
+                  units: s.units.map((u) =>
+                    u.id === unitId ? { ...u, notes } : u,
+                  ),
+                },
+          ),
+          lastSavedAt: new Date().toISOString(),
+        })
+      },
+
       renameUnit: (subjectId, unitId, newName) => {
         const trimmed = newName.trim()
         if (!trimmed) return
@@ -1009,23 +1029,22 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      setTheme: (theme) => {
-        applyThemeToDocument(theme)
+      setTheme: (_theme) => {
+        applyThemeToDocument('light')
         if (get().loadError) {
-          set({ theme })
+          set({ theme: 'light' })
           return
         }
         if (!reconcileFromDisk()) {
-          applyThemeToDocument(theme)
+          applyThemeToDocument('light')
           return
         }
-        applyThemeToDocument(theme)
-        set({ theme, lastSavedAt: new Date().toISOString() })
+        applyThemeToDocument('light')
+        set({ theme: 'light', lastSavedAt: new Date().toISOString() })
       },
 
       toggleTheme: () => {
-        const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark'
-        get().setTheme(next)
+        get().setTheme('light')
       },
 
       toggleSoundMuted: () => {
@@ -1200,12 +1219,12 @@ export const useTrackerStore = create<TrackerState>()(
             ? data.firstExamDate
             : DEFAULT_FIRST_EXAM_DATE,
           subjects: data.subjects,
-          theme: data.theme,
+          theme: 'light',
           lastSavedAt: new Date().toISOString(),
           lastBackupAt: data.lastBackupAt ?? null,
         }
         if (!unlockAndWriteStorage(next)) return
-        applyThemeToDocument(next.theme)
+        applyThemeToDocument('light')
         set({
           ...next,
           loadError: null,
@@ -1263,7 +1282,7 @@ export const useTrackerStore = create<TrackerState>()(
           applyThemeToDocument(detectPreferredTheme())
           return
         }
-        applyThemeToDocument(state.theme)
+        applyThemeToDocument('light')
         // First visit: explicitly write initial seed so reload/reopen keeps the exact snapshot
         if (typeof window !== 'undefined' && !storageBlocked) {
           try {
@@ -1271,7 +1290,7 @@ export const useTrackerStore = create<TrackerState>()(
               const snapshot: PersistedData = {
                 firstExamDate: state.firstExamDate,
                 subjects: state.subjects,
-                theme: state.theme,
+                theme: 'light',
                 lastSavedAt: new Date().toISOString(),
                 lastBackupAt: state.lastBackupAt,
               }
@@ -1316,11 +1335,11 @@ if (typeof window !== 'undefined') {
     lastSeenRaw = event.newValue
     storageBlocked = false
     bootLoadError = null
-    applyThemeToDocument(check.data.theme)
+    applyThemeToDocument('light')
     useTrackerStore.setState({
       firstExamDate: check.data.firstExamDate,
       subjects: check.data.subjects,
-      theme: check.data.theme,
+      theme: 'light',
       lastSavedAt: check.data.lastSavedAt,
       lastBackupAt: check.data.lastBackupAt,
       loadError: null,

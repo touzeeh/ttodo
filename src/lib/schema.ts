@@ -110,6 +110,8 @@ function validateUnit(
         ? null
         : undefined
 
+  const notes = typeof raw.notes === 'string' ? raw.notes : undefined
+
   return {
     ok: true,
     value: {
@@ -126,6 +128,7 @@ function validateUnit(
       lastTouched: raw.lastTouched,
       ...(revisionLog !== undefined ? { revisionLog } : {}),
       ...(pyqsTimestamp !== undefined ? { pyqsTimestamp } : {}),
+      ...(notes !== undefined ? { notes } : {}),
     },
   }
 }

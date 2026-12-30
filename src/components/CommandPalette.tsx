@@ -2,16 +2,18 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Activity,
   BookOpen,
+  Database,
   Download,
+  FileSpreadsheet,
   Home,
-  Moon,
   Search,
-  Sun,
+  Timer,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createBackupPayload } from '../lib/schema'
+import { buildStudyChecklistCsv, downloadTextFile } from '../lib/study-stats'
 import { getSubjectAccent } from '../lib/subject-colors'
 import { useTrackerStore } from '../store/useTrackerStore'
 import { getUnitRetentionMetrics } from '../utils/forgettingCurve'
@@ -23,6 +25,7 @@ interface CommandPaletteProps {
   onClose: () => void
   onNavigate: (path: string) => void
   onOpenUnitCurve: (subjectId: string, unitId: string) => void
+  onOpenTimer: () => void
 }
 
 interface PaletteItem {
@@ -31,7 +34,7 @@ interface PaletteItem {
   label: string
   hint?: string
   color?: string
-  icon: 'subject' | 'unit' | 'export' | 'theme' | 'sound' | 'home'
+  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home'
   action: () => void
 }
 
@@ -42,14 +45,13 @@ export function CommandPalette({
   onClose,
   onNavigate,
   onOpenUnitCurve,
+  onOpenTimer,
 }: CommandPaletteProps) {
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
-  const theme = useTrackerStore((s) => s.theme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const soundMuted = useTrackerStore((s) => s.soundMuted)
-  const toggleTheme = useTrackerStore((s) => s.toggleTheme)
   const toggleSoundMuted = useTrackerStore((s) => s.toggleSoundMuted)
   const recordBackup = useTrackerStore((s) => s.recordBackup)
 
@@ -80,11 +82,19 @@ export function CommandPalette({
         action: () => onNavigate('/'),
       },
       {
-        id: 'action-theme',
+        id: 'nav-data',
         group: 'Quick actions',
-        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-        icon: 'theme',
-        action: toggleTheme,
+        label: 'Data & Exam Timetable',
+        icon: 'data',
+        action: () => onNavigate('/data'),
+      },
+      {
+        id: 'action-timer',
+        group: 'Quick actions',
+        label: 'Open Focus Timer',
+        hint: '25m / 50m',
+        icon: 'timer',
+        action: onOpenTimer,
       },
       {
         id: 'action-sound',
@@ -94,30 +104,35 @@ export function CommandPalette({
         action: toggleSoundMuted,
       },
       {
+        id: 'action-csv',
+        group: 'Quick actions',
+        label: 'Export Study Checklist (CSV)',
+        hint: 'Spreadsheet',
+        icon: 'csv',
+        action: () => {
+          const csv = buildStudyChecklistCsv(subjects, nowMs)
+          downloadTextFile(csv, `t-to-do-checklist-${today}.csv`, 'text/csv;charset=utf-8')
+        },
+      },
+      {
         id: 'action-export',
         group: 'Quick actions',
         label: 'Export JSON Backup',
-        hint: 'Download',
+        hint: 'Backup',
         icon: 'export',
         action: () => {
           const payload = createBackupPayload({
             firstExamDate,
             subjects,
-            theme,
+            theme: 'light',
             lastSavedAt,
             lastBackupAt: new Date().toISOString(),
           })
-          const blob = new Blob([JSON.stringify(payload, null, 2)], {
-            type: 'application/json',
-          })
-          const url = URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-          a.download = `revision-tracker-backup-${today}.json`
-          document.body.appendChild(a)
-          a.click()
-          a.remove()
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+          downloadTextFile(
+            JSON.stringify(payload, null, 2),
+            `revision-tracker-backup-${today}.json`,
+            'application/json',
+          )
           recordBackup()
         },
       },
@@ -128,21 +143,21 @@ export function CommandPalette({
       group: 'Subjects',
       label: s.name,
       hint: `Semester ${s.semester}`,
-      color: getSubjectAccent(s.id, theme),
+      color: getSubjectAccent(s.id, 'light'),
       icon: 'subject',
       action: () => onNavigate(`/subject/${encodeURIComponent(s.id)}`),
     }))
 
     const unitItems: PaletteItem[] = []
     for (const s of subjects) {
-      const color = getSubjectAccent(s.id, theme)
+      const color = getSubjectAccent(s.id, 'light')
       for (const u of s.units) {
         const m = getUnitRetentionMetrics(u, nowMs)
         const statusHint =
           m.tier === 'not-started'
             ? 'Not started'
             : m.tier === 'critical'
-              ? `${Math.round(m.retentionPercent)}% · < 60% critical`
+              ? `${Math.round(m.retentionPercent)}% · critical`
               : `${Math.round(m.retentionPercent)}%`
         unitItems.push({
           id: `unit-${s.id}-${u.id}`,
@@ -162,14 +177,13 @@ export function CommandPalette({
     lastSavedAt,
     nowMs,
     onNavigate,
+    onOpenTimer,
     onOpenUnitCurve,
     recordBackup,
     soundMuted,
     subjects,
-    theme,
     today,
     toggleSoundMuted,
-    toggleTheme,
   ])
 
   const filtered = useMemo(() => {
@@ -210,8 +224,10 @@ export function CommandPalette({
   const renderIcon = (item: PaletteItem) => {
     switch (item.icon) {
       case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'data': return <Database className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'timer': return <Timer className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'csv': return <FileSpreadsheet className="size-4 text-ink-muted" aria-hidden="true" />
       case 'export': return <Download className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'theme': return theme === 'dark' ? <Sun className="size-4 text-amber-400" aria-hidden="true" /> : <Moon className="size-4 text-ink-muted" aria-hidden="true" />
       case 'sound': return soundMuted ? <Volume2 className="size-4 text-ink-muted" aria-hidden="true" /> : <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
       case 'subject': return <BookOpen className="size-4" style={{ color: item.color }} aria-hidden="true" />
       default: return <Activity className="size-4" style={{ color: item.color }} aria-hidden="true" />
@@ -232,15 +248,15 @@ export function CommandPalette({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeAndReset}
-            className="absolute inset-0 bg-black/45 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/35"
           />
 
           <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -10 }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="bento-glass relative z-10 w-full max-w-lg overflow-hidden rounded-3xl shadow-2xl"
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
@@ -252,43 +268,32 @@ export function CommandPalette({
                   setQuery(e.target.value)
                   setActiveIdx(0)
                 }}
-                placeholder="Jump to subject, unit, < 60%, or action..."
+                placeholder="Jump to subject, unit, timer, or export..."
                 aria-label="Search commands, subjects, and units"
-                className="min-h-[54px] w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                className="min-h-[52px] w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
               />
               <kbd className="hidden rounded-lg border border-line bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-muted sm:inline">
                 Esc
               </kbd>
             </div>
 
-            <ul className="max-h-[340px] overflow-y-auto p-2" role="listbox">
+            <ul className="subtle-scroll max-h-[340px] overflow-y-auto p-2" role="listbox">
               {filtered.length === 0 ? (
                 <li className="px-3 py-8 text-center text-sm text-ink-muted">
                   No matching subjects, units, or actions.
                 </li>
               ) : (
                 filtered.map((item, idx) => (
-                  <motion.li
-                    key={item.id}
-                    role="option"
-                    aria-selected={idx === activeIdx}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: prefersReducedMotion ? 0 : Math.min(0.18, idx * 0.015), duration: 0.16 }}
-                    className="relative"
-                  >
-                    <motion.button
+                  <li key={item.id} role="option" aria-selected={idx === activeIdx} className="relative">
+                    <button
                       type="button"
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => {
                         item.action()
                         closeAndReset()
                       }}
                       className={`relative flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
-                        idx === activeIdx
-                          ? 'font-semibold text-ink'
-                          : 'text-ink-muted hover:text-ink'
+                        idx === activeIdx ? 'font-medium text-ink' : 'text-ink-muted hover:text-ink'
                       }`}
                     >
                       {idx === activeIdx && (
@@ -312,8 +317,8 @@ export function CommandPalette({
                           {item.hint}
                         </span>
                       )}
-                    </motion.button>
-                  </motion.li>
+                    </button>
+                  </li>
                 ))
               )}
             </ul>

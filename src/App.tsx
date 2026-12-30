@@ -1,9 +1,9 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { AmbientMeshBackground } from './components/AmbientMeshBackground'
 import { CommandPalette } from './components/CommandPalette'
 import { DataView } from './components/DataView'
+import { FocusTimerModal } from './components/FocusTimerModal'
 import { Header, type ActiveNavRoute } from './components/Header'
 import { HomeView } from './components/HomeView'
 import { RecoveryView } from './components/RecoveryView'
@@ -36,11 +36,9 @@ function useLiveClock(): { today: string; nowMs: number } {
 
   useEffect(() => {
     const sync = () => {
-      const nextToday = getTodayLocal()
-      setState({ today: nextToday, nowMs: Date.now() })
+      setState({ today: getTodayLocal(), nowMs: Date.now() })
     }
 
-    // Schedule an exact flip right after local midnight so IST rollover updates promptly.
     let midnightTimer = 0
     const scheduleMidnight = () => {
       const now = new Date()
@@ -84,6 +82,8 @@ export default function App() {
   const prefersReducedMotion = useReducedMotion()
   const { today, nowMs } = useLiveClock()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [timerOpen, setTimerOpen] = useState(false)
+  const [timerTarget, setTimerTarget] = useState<{ subjectId?: string; unitId?: string }>({})
   const [route, setRoute] = useState<ParsedRoute>(() =>
     typeof window !== 'undefined'
       ? parsePathname(window.location.pathname)
@@ -162,18 +162,16 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div className="relative flex min-h-dvh flex-col text-ink">
-          <AmbientMeshBackground />
+        <div className="relative flex min-h-dvh flex-col bg-paper text-ink">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink-inverse)]"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink-inverse)]"
           >
             Skip to main content
           </a>
 
           <Header
             activeRoute={activeNav}
-            today={today}
             onNavigate={(path) => navigate(path)}
           />
 
@@ -182,23 +180,22 @@ export default function App() {
               <motion.div
                 key="save-error-banner"
                 role="alert"
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink backdrop-blur-md"
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink"
               >
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+                <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3">
                   <span>{saveError}</span>
-                  <motion.button
+                  <button
                     type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
                     onClick={dismissSaveError}
                     aria-label="Dismiss save warning"
-                    className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-md hover:bg-surface"
+                    className="btn-press inline-flex size-[40px] shrink-0 items-center justify-center rounded-lg hover:bg-surface"
                   >
                     <X className="size-4" aria-hidden="true" />
-                  </motion.button>
+                  </button>
                 </div>
               </motion.div>
             )}
@@ -208,9 +205,9 @@ export default function App() {
             {route.page === 'home' && (
               <motion.div
                 key="route-home"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <HomeView
                   today={today}
@@ -218,15 +215,19 @@ export default function App() {
                   onOpenSubject={openSubject}
                   onOpenUnitCurve={openUnitCurve}
                   onOpenData={() => navigate('/data')}
+                  onOpenTimer={(subjectId, unitId) => {
+                    setTimerTarget({ subjectId, unitId })
+                    setTimerOpen(true)
+                  }}
                 />
               </motion.div>
             )}
             {route.page === 'subject' && (
               <motion.div
                 key={`route-subject-${route.subjectId}`}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <SubjectView
                   subjectId={route.subjectId}
@@ -239,9 +240,9 @@ export default function App() {
             {route.page === 'data' && (
               <motion.div
                 key="route-data"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <DataView today={today} nowMs={nowMs} />
               </motion.div>
@@ -256,6 +257,16 @@ export default function App() {
         onClose={() => setPaletteOpen(false)}
         onNavigate={(path) => navigate(path)}
         onOpenUnitCurve={openUnitCurve}
+        onOpenTimer={() => {
+          setTimerTarget({})
+          setTimerOpen(true)
+        }}
+      />
+      <FocusTimerModal
+        open={timerOpen}
+        initialSubjectId={timerTarget.subjectId}
+        initialUnitId={timerTarget.unitId}
+        onClose={() => setTimerOpen(false)}
       />
       <UndoToast />
       <UpdatePrompt />

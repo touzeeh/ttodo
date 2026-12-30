@@ -31,6 +31,7 @@ export interface UnitRecord {
   lastTouched: string | null
   revisionLog?: RevisionLogEntry[]
   pyqsTimestamp?: number | null
+  notes?: string
 }
 
 export interface SubjectRecord {

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, Activity, Lock, LockOpen, Plus } from 'lucide-react'
+import { ArrowLeft, Activity, Download, FileText, Lock, LockOpen, Plus } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import {
@@ -11,6 +11,7 @@ import {
 } from '../lib/metrics'
 import { getUnitRevisionSchedule } from '../lib/revision-schedule'
 import { playTickSound, playUnlockChime } from '../lib/sound'
+import { buildStudyChecklistCsv, downloadTextFile } from '../lib/study-stats'
 import { getSubjectAccent, getSubjectSurfaceTint } from '../lib/subject-colors'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
@@ -318,6 +319,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
   const updateRevisionEventTimestamp = useTrackerStore((s) => s.updateRevisionEventTimestamp)
   const deleteRevisionEvent = useTrackerStore((s) => s.deleteRevisionEvent)
+  const setUnitNotes = useTrackerStore((s) => s.setUnitNotes)
   const renameUnit = useTrackerStore((s) => s.renameUnit)
   const addUnit = useTrackerStore((s) => s.addUnit)
   const removeUnit = useTrackerStore((s) => s.removeUnit)
@@ -333,6 +335,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null)
   const [curveUnitId, setCurveUnitId] = useState<string | null>(null)
   const [lockNotice, setLockNotice] = useState<string | null>(null)
+  const [unitFilter, setUnitFilter] = useState<'all' | 'critical' | 'due-soon' | 'not-started'>('all')
   const activeCurveUnitId =
     curveUnitId ??
     (pendingCurveUnit && pendingCurveUnit.subjectId === subjectId
@@ -384,6 +387,11 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
     () => (subject ? getSubjectProgress(subject) : null),
     [subject],
   )
+  const filteredUnits = useMemo(() => {
+    if (!subject) return []
+    if (unitFilter === 'all') return subject.units
+    return subject.units.filter((u) => getUnitRetentionMetrics(u, nowMs).tier === unitFilter)
+  }, [subject, unitFilter, nowMs])
 
   if (!subject || !progress) {
     return (
@@ -414,7 +422,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
     sweepEvent && sweepEvent.subjectId === subject.id ? sweepEvent.nonce : 0
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pb-16 pt-3 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1120px] px-4 pb-16 pt-4 sm:px-6 lg:px-8">
       <ConfettiBurst
         nonce={activeConfettiNonce}
         accentColor={accent}
@@ -431,173 +439,151 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         Home
       </motion.button>
 
-      {/* Frosted glass banner with shared 3D artwork transition */}
+      {/* Calm Subject Header */}
       <motion.section
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={
           prefersReducedMotion
             ? { duration: 0 }
-            : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
         }
-        className="bento-glass group mt-2 overflow-hidden rounded-3xl"
+        className="mt-2 rounded-2xl border border-line bg-surface p-5 shadow-[var(--glass-shadow)] sm:p-6"
       >
-        <div
-          className="grid gap-5 p-4 sm:p-6 md:grid-cols-[260px_1fr] md:items-center md:gap-7"
-          style={{
-            background: `linear-gradient(125deg, ${tint} 0%, transparent 66%)`,
-          }}
-        >
-          <motion.div
-            layoutId={`subject-art-${subject.id}`}
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 320, damping: 32 }
-            }
-            className="aspect-[360/220] w-full overflow-hidden rounded-2xl border border-line shadow-sm"
-          >
-            <SubjectArtwork3D subjectId={subject.id} theme={theme} />
-          </motion.div>
-
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-muted">
-              <span
-                className="rounded-full px-2.5 py-0.5"
-                style={{
-                  backgroundColor: accent,
-                  color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
-                }}
-              >
-                Semester {subject.semester}
-              </span>
-              {!subject.inEndSems && (
-                <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-muted">
-                  Off end-sems
-                </span>
-              )}
-              {isUrgent && daysUntilExam !== null && (
-                <span className="rounded-full bg-[#C81E35] px-2.5 py-0.5 text-white tabular-nums">
-                  {daysUntilExam === 0
-                    ? 'Exam today'
-                    : daysUntilExam === 1
-                      ? 'Exam tomorrow'
-                      : `Exam in ${daysUntilExam} days`}
-                </span>
-              )}
-            </div>
-
-            <h1
-              className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl"
-              style={{ color: accent }}
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <motion.div
+              layoutId={`subject-art-${subject.id}`}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 32 }
+              }
+              className="size-12 shrink-0 overflow-hidden rounded-xl border border-line sm:size-14"
+              style={{ backgroundColor: tint }}
             >
-              {subject.name}
-            </h1>
+              <SubjectArtwork3D subjectId={subject.id} theme={theme} />
+            </motion.div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <div className="flex items-baseline gap-1.5 tabular-nums">
-                <RollingNumber
-                  value={progress.examReadyPercent}
-                  suffix="%"
-                  className="font-numeric text-3xl font-bold leading-none text-ink sm:text-4xl"
-                />
-                <span className="text-sm font-medium text-ink-muted">
-                  ready
-                </span>
-              </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-ink-muted">
+                Semester {subject.semester}
+                {!subject.inEndSems && ' · Off end-sems'}
+                {isUrgent && daysUntilExam !== null && (
+                  <span className="ml-2 font-semibold text-[var(--exam-urgent)] tabular-nums">
+                    {daysUntilExam === 0
+                      ? 'Exam today'
+                      : daysUntilExam === 1
+                        ? 'Exam tomorrow'
+                        : `Exam in ${daysUntilExam}d`}
+                  </span>
+                )}
+              </p>
 
-              <div
-                role="progressbar"
-                aria-label={`${subject.name} exam ready`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress.examReadyPercent}
-                className="h-3 min-w-[140px] max-w-[260px] flex-1 overflow-hidden rounded-full bg-track"
-              >
-                <motion.div
-                  initial={prefersReducedMotion ? false : { scaleX: 0 }}
-                  animate={{ scaleX: progress.examReadyPercent / 100 }}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0 }
-                      : { duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="liquid-shimmer relative h-full w-full origin-left overflow-hidden rounded-full"
-                  style={{
-                    backgroundColor: accent,
-                    boxShadow: theme === 'dark' ? `0 0 12px ${accent}99` : undefined,
-                  }}
-                />
+              <h1 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                {subject.name}
+              </h1>
+
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <div className="flex items-baseline gap-1 tabular-nums">
+                  <RollingNumber
+                    value={progress.examReadyPercent}
+                    suffix="%"
+                    className="font-numeric text-2xl font-semibold leading-none text-ink"
+                  />
+                  <span className="text-xs text-ink-muted">ready</span>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label={`${subject.name} exam ready`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress.examReadyPercent}
+                  className="h-1.5 min-w-[120px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-track"
+                >
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: progress.examReadyPercent / 100 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+                    }
+                    className="h-full w-full origin-left rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <label
-                  htmlFor={examDateInputId}
-                  className="text-sm font-semibold text-ink"
-                >
-                  Exam date
-                </label>
-                <DateInputDMY
-                  id={examDateInputId}
-                  value={subject.examDate}
-                  urgent={isUrgent}
-                  onChange={(iso) => setSubjectExamDate(subject.id, iso)}
-                />
-                {subject.examDate &&
-                  subject.inEndSems &&
-                  daysUntilExam !== null &&
-                  !isUrgent && (
-                    <span className="text-xs font-medium text-ink-muted tabular-nums">
-                      {daysUntilExam < 0
-                        ? `${Math.abs(daysUntilExam)}d ago`
-                        : `in ${daysUntilExam}d`}
-                    </span>
-                  )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={switchId}
-                  className="cursor-pointer text-sm font-semibold text-ink"
-                >
-                  In end-sems
-                </label>
-                <button
-                  id={switchId}
-                  type="button"
-                  role="switch"
-                  aria-checked={subject.inEndSems}
-                  onClick={() =>
-                    setSubjectInEndSems(subject.id, !subject.inEndSems)
-                  }
-                  className="btn-press inline-flex min-h-[44px] min-w-[52px] items-center justify-center rounded-full"
-                >
-                  <span
-                    className={cn(
-                      'relative flex h-7 w-12 items-center rounded-full p-0.5 transition-colors',
-                      subject.inEndSems ? 'bg-ink' : 'bg-line-strong',
-                    )}
-                    aria-hidden="true"
-                  >
-                    <motion.span
-                      layout
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 540, damping: 32 }
-                      }
-                      className={cn(
-                        'size-6 rounded-full shadow-sm',
-                        subject.inEndSems
-                          ? 'ml-auto bg-[var(--ink-inverse)]'
-                          : 'mr-auto bg-white',
-                      )}
-                    />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor={examDateInputId}
+                className="text-xs font-medium text-ink-muted"
+              >
+                Exam date
+              </label>
+              <DateInputDMY
+                id={examDateInputId}
+                value={subject.examDate}
+                urgent={isUrgent}
+                onChange={(iso) => setSubjectExamDate(subject.id, iso)}
+              />
+              {subject.examDate &&
+                subject.inEndSems &&
+                daysUntilExam !== null &&
+                !isUrgent && (
+                  <span className="text-xs text-ink-muted tabular-nums">
+                    {daysUntilExam < 0
+                      ? `${Math.abs(daysUntilExam)}d ago`
+                      : `in ${daysUntilExam}d`}
                   </span>
-                </button>
-              </div>
+                )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor={switchId}
+                className="cursor-pointer text-xs font-medium text-ink-muted"
+              >
+                In end-sems
+              </label>
+              <button
+                id={switchId}
+                type="button"
+                role="switch"
+                aria-checked={subject.inEndSems}
+                onClick={() =>
+                  setSubjectInEndSems(subject.id, !subject.inEndSems)
+                }
+                className="btn-press inline-flex min-h-[44px] min-w-[48px] items-center justify-center rounded-full"
+              >
+                <span
+                  className={cn(
+                    'relative flex h-6 w-11 items-center rounded-full p-0.5 transition-colors',
+                    subject.inEndSems ? 'bg-ink' : 'bg-line-strong',
+                  )}
+                  aria-hidden="true"
+                >
+                  <motion.span
+                    layout
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 520, damping: 32 }
+                    }
+                    className={cn(
+                      'size-5 rounded-full shadow-xs',
+                      subject.inEndSems
+                        ? 'ml-auto bg-[var(--ink-inverse)]'
+                        : 'mr-auto bg-white',
+                    )}
+                  />
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -623,13 +609,61 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
 
       {/* Units section */}
       <section className="mt-5" aria-label={`${subject.name} units`}>
+        {subject.units.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter units">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'critical', label: 'Critical' },
+                  { id: 'due-soon', label: 'Due soon' },
+                  { id: 'not-started', label: 'Not started' },
+                ] as const
+              ).map((f) => {
+                const active = unitFilter === f.id
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setUnitFilter(f.id)}
+                    className={cn(
+                      'btn-press min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-ink text-[var(--ink-inverse)]'
+                        : 'text-ink-muted hover:bg-surface-subtle hover:text-ink',
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const csv = buildStudyChecklistCsv([subject], nowMs)
+                downloadTextFile(csv, `${subject.id}-checklist-${today}.csv`, 'text/csv;charset=utf-8')
+              }}
+              className="btn-press inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink-muted hover:border-line-strong hover:text-ink"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              Export CSV
+            </button>
+          </div>
+        )}
+
         {subject.units.length === 0 ? (
-          <div className="bento-glass rounded-2xl px-6 py-12 text-center text-sm text-ink-muted">
+          <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-ink-muted shadow-[var(--card-shadow)]">
             No units yet. Add a unit below to start tracking.
+          </div>
+        ) : filteredUnits.length === 0 ? (
+          <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-ink-muted">
+            No units match this filter.
           </div>
         ) : isDesktop ? (
           /* DESKTOP / TABLET TABLE (md+) */
-          <div className="bento-glass overflow-x-auto rounded-3xl">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--glass-shadow)]">
             <table className="w-full table-auto border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-subtle/80 text-xs font-semibold text-ink">
@@ -672,7 +706,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {subject.units.map((unit, idx) => {
+                {filteredUnits.map((unit, idx) => {
                   const isHighlighted = activeHighlightUnitId === unit.id
                   const schedule = getUnitRevisionSchedule(
                     unit,
@@ -701,19 +735,32 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       )}
                     >
                       <td className="max-w-[260px] px-2 py-2">
-                        <EditableUnitName
-                          name={unit.name}
-                          editing={editingUnitId === unit.id}
-                          onStartEdit={() => setEditingUnitId(unit.id)}
-                          onStopEdit={() =>
-                            setEditingUnitId((prev) =>
-                              prev === unit.id ? null : prev,
-                            )
-                          }
-                          onSave={(next) =>
-                            renameUnit(subject.id, unit.id, next)
-                          }
-                        />
+                        <div className="flex items-center gap-1">
+                          <EditableUnitName
+                            name={unit.name}
+                            editing={editingUnitId === unit.id}
+                            onStartEdit={() => setEditingUnitId(unit.id)}
+                            onStopEdit={() =>
+                              setEditingUnitId((prev) =>
+                                prev === unit.id ? null : prev,
+                              )
+                            }
+                            onSave={(next) =>
+                              renameUnit(subject.id, unit.id, next)
+                            }
+                          />
+                          {unit.notes && unit.notes.trim().length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setCurveUnitId(unit.id)}
+                              aria-label={`View notes for ${unit.name}`}
+                              title={unit.notes.trim()}
+                              className="shrink-0 rounded-md p-1 text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                            >
+                              <FileText className="size-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
                       </td>
 
                       {VISIBLE_TICK_COLUMNS.map((col) => (
@@ -809,7 +856,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         ) : (
           /* PHONE STACKED UNIT BLOCKS (< md) — ZERO sideways scrolling */
           <ul className="grid gap-3">
-            {subject.units.map((unit, idx) => {
+            {filteredUnits.map((unit, idx) => {
               const isHighlighted = activeHighlightUnitId === unit.id
               const schedule = getUnitRevisionSchedule(
                 unit,
@@ -964,6 +1011,11 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         onDeleteEvent={(idx) => {
           if (activeCurveUnitId) {
             deleteRevisionEvent(subject.id, activeCurveUnitId, idx)
+          }
+        }}
+        onUpdateNotes={(notes) => {
+          if (activeCurveUnitId) {
+            setUnitNotes(subject.id, activeCurveUnitId, notes)
           }
         }}
       />

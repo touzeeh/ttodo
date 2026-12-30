@@ -61,7 +61,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
-  await expect(page.getByText(/At your current pace/i)).toBeVisible()
+  await expect(page.getByText(/revisions\/day/i)).toBeVisible()
   // The 3 icon buttons are removed from the navbar
   await expect(page.getByRole('button', { name: /open command palette/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /mute sound effects/i })).toHaveCount(0)
@@ -73,26 +73,16 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toHaveCount(0)
   await expect(page.getByText(/mastery|Completion by stage/i)).toHaveCount(0)
 
-  // Verify unified Revise Now alert dock works with Revise Done + Undo (drawer on mobile)
-  if (isMobile) {
-    await tapOrClick(page, page.getByRole('button', { name: /Open Revise Now alerts/i }), isMobile)
-    const drawer = page.getByRole('dialog', { name: 'Revise Now alerts' })
-    await expect(drawer).toBeVisible()
-    await tapOrClick(page, drawer.locator('li').first().getByRole('button', { name: /Revise Done/i }), isMobile)
-    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
-    expect((await readStoredStats(page)).ticks).toBe(49)
-    await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
-    expect((await readStoredStats(page)).ticks).toBe(48)
-    await tapOrClick(page, drawer.getByRole('button', { name: 'Close alerts drawer' }), isMobile)
-  } else {
-    const dock = page.getByRole('complementary', { name: 'Live retention alerts' })
-    await expect(dock).toBeVisible()
-    await tapOrClick(page, dock.locator('li').first().getByRole('button', { name: /Revise Done/i }), isMobile)
-    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
-    expect((await readStoredStats(page)).ticks).toBe(49)
-    await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
-    expect((await readStoredStats(page)).ticks).toBe(48)
-  }
+  // Verify unified Revise queue drawer works with Revise Done + Undo on both desktop and mobile
+  await tapOrClick(page, page.getByRole('button', { name: /Revise queue/i }), isMobile)
+  const drawer = page.getByRole('dialog', { name: 'Revise queue' })
+  await expect(drawer).toBeVisible()
+  await tapOrClick(page, drawer.locator('li').first().getByRole('button', { name: /Revise Done/i }), isMobile)
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible({ timeout: 3000 })
+  expect((await readStoredStats(page)).ticks).toBe(49)
+  await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
+  expect((await readStoredStats(page)).ticks).toBe(48)
+  await tapOrClick(page, drawer.getByRole('button', { name: 'Close revise queue' }), isMobile)
 
   // Verify Home has zero horizontal overflow
   const homeDims = await page.evaluate(() => ({
@@ -173,27 +163,18 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
 
   await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page.getByRole('button', { name: 'Progress', exact: true })).toHaveCount(0)
-  // Verify 3D on/off switch toggles and persists cleanly
-  const toggle3d = page.getByRole('switch', { name: '3D on/off' })
-  await expect(toggle3d).toBeVisible()
-  await tapOrClick(page, toggle3d, isMobile)
-  await expect(toggle3d).toHaveAttribute('aria-checked', 'false')
-  await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByRole('switch', { name: '3D on/off' })).toHaveAttribute('aria-checked', 'false')
-  await tapOrClick(page, page.getByRole('switch', { name: '3D on/off' }), isMobile)
-  await expect(page.getByRole('switch', { name: '3D on/off' })).toHaveAttribute('aria-checked', 'true')
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   )
 
   await page.goto('/data', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { name: 'Data & Backup' })).toBeVisible()
-  // Appearance & Sound controls work on both desktop and phone without Ctrl+K
-  await expect(page.getByRole('heading', { name: 'Appearance & Sound' })).toBeVisible()
-  await tapOrClick(page, page.getByRole('button', { name: 'Dark', exact: true }), isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await tapOrClick(page, page.getByRole('button', { name: 'Light', exact: true }), isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('heading', { name: 'Data & Timetable' })).toBeVisible()
+  // Light-mode only: dark/light switch removed; Preferences, Daily goal, Exam timetable, and Sound work cleanly
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Exam timetable' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Dark', exact: true })).toHaveCount(0)
+  await tapOrClick(page, page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true }), isMobile)
+  await expect(page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await tapOrClick(page, page.getByRole('button', { name: /Sound on/i }), isMobile)
   await expect(page.getByRole('button', { name: /Sound off/i })).toBeVisible()
   await tapOrClick(page, page.getByRole('button', { name: /Sound off/i }), isMobile)
@@ -270,8 +251,8 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   }, STORAGE_KEY)
 
   await page.reload({ waitUntil: 'networkidle' })
-  // Saved dark preference is respected cleanly without wiping legacy ticks
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // Light-mode only: legacy dark preference coerces cleanly to light without wiping ticks
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
   // All old ticks survived (including legacy PYQs in storage)

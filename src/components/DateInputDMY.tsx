@@ -184,7 +184,7 @@ export function DateInputDMY({
               }
             }}
             className={cn(
-              'min-h-[44px] w-[160px] rounded-md border bg-surface pl-3 pr-11 text-sm font-medium text-ink tabular-nums placeholder:font-normal placeholder:text-ink-muted/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+              'min-h-[44px] w-[160px] rounded-xl border bg-surface pl-3 pr-11 text-sm font-medium text-ink tabular-nums placeholder:font-normal placeholder:text-ink-muted/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
               urgent ? 'border-exam-urgent' : open ? 'border-[var(--focus-ring)]' : 'border-line-strong',
             )}
           />
@@ -280,7 +280,7 @@ export function DateInputDMY({
                   transformOrigin: coords.origin,
                   backgroundColor: 'var(--surface-solid)',
                 }}
-                className="fixed z-[70] overflow-hidden rounded-md border border-line-strong p-3 shadow-2xl"
+                className="fixed z-[70] overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-2xl"
               >
                 {/* Month / Year header */}
                 <div className="flex items-center justify-between border-b border-line pb-2.5">
@@ -289,7 +289,7 @@ export function DateInputDMY({
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
                     onClick={() => shiftMonth(-1)}
                     aria-label="Previous month"
-                    className="inline-flex size-8 items-center justify-center rounded-sm border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
                   >
                     <ChevronLeft className="size-4" aria-hidden="true" />
                   </motion.button>
@@ -309,7 +309,7 @@ export function DateInputDMY({
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
                     onClick={() => shiftMonth(1)}
                     aria-label="Next month"
-                    className="inline-flex size-8 items-center justify-center rounded-sm border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
                   >
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </motion.button>
@@ -350,9 +350,9 @@ export function DateInputDMY({
                         aria-label={formatDateDMY(cell.iso)}
                         aria-pressed={isSelected}
                         className={cn(
-                          'flex size-9 items-center justify-center rounded-sm text-xs font-semibold tabular-nums transition-colors',
+                          'flex size-9 items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-colors',
                           isSelected
-                            ? 'bg-ink text-[var(--ink-inverse)] shadow-xs'
+                            ? 'bg-ink text-[var(--ink-inverse)]'
                             : isToday
                               ? 'border border-line-strong bg-surface-subtle text-ink hover:bg-ink/10'
                               : 'text-ink hover:bg-surface-subtle',
@@ -375,7 +375,7 @@ export function DateInputDMY({
                       setError(null)
                       setOpen(false)
                     }}
-                    className="min-h-[34px] rounded-sm border border-line bg-surface-subtle/60 px-2.5 font-semibold text-ink hover:border-line-strong"
+                    className="min-h-[34px] rounded-lg border border-line bg-surface-subtle px-2.5 font-medium text-ink hover:border-line-strong"
                   >
                     Today
                   </motion.button>
@@ -388,7 +388,7 @@ export function DateInputDMY({
                       setError(null)
                       setOpen(false)
                     }}
-                    className="min-h-[34px] rounded-sm px-2.5 font-semibold text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                    className="min-h-[34px] rounded-lg px-2.5 font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink"
                   >
                     Clear
                   </motion.button>

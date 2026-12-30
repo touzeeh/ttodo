@@ -2,9 +2,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  Moon,
+  FileSpreadsheet,
+  Printer,
   RotateCcw,
-  Sun,
   Upload,
   Volume2,
   VolumeX,
@@ -12,18 +12,27 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { loadLatestAutoBackup, type AutoBackupRecord } from '../lib/backup-db'
+import { cn } from '../lib/cn'
 import { formatShortDate, formatTimeShort, getBackupStatus } from '../lib/dates'
 import {
   createBackupPayload,
   validateBackupJson,
   type BackupSummary,
 } from '../lib/schema'
+import {
+  buildStudyChecklistCsv,
+  DAILY_GOAL_OPTIONS,
+  downloadTextFile,
+  readDailyGoal,
+  writeDailyGoal,
+} from '../lib/study-stats'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
   BACKUP_REMINDER_DAYS,
   SCHEMA_VERSION,
   type PersistedData,
 } from '../types/tracker'
+import { DateInputDMY } from './DateInputDMY'
 import { ResetDialog } from './ResetDialog'
 
 interface DataViewProps {
@@ -50,12 +59,12 @@ export function DataView({ today, nowMs }: DataViewProps) {
   const prefersReducedMotion = useReducedMotion()
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
   const subjects = useTrackerStore((s) => s.subjects)
-  const theme = useTrackerStore((s) => s.theme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
   const saveError = useTrackerStore((s) => s.saveError)
   const setFirstExamDate = useTrackerStore((s) => s.setFirstExamDate)
-  const setTheme = useTrackerStore((s) => s.setTheme)
+  const setSubjectExamDate = useTrackerStore((s) => s.setSubjectExamDate)
+  const setSubjectInEndSems = useTrackerStore((s) => s.setSubjectInEndSems)
   const soundMuted = useTrackerStore((s) => s.soundMuted)
   const toggleSoundMuted = useTrackerStore((s) => s.toggleSoundMuted)
   const recordBackup = useTrackerStore((s) => s.recordBackup)
@@ -65,6 +74,7 @@ export function DataView({ today, nowMs }: DataViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const firstExamInputId = useId()
 
+  const [dailyGoal, setDailyGoal] = useState<number>(() => readDailyGoal())
   const [exportNotice, setExportNotice] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState<string | null>(null)
@@ -96,29 +106,27 @@ export function DataView({ today, nowMs }: DataViewProps) {
     const payload = createBackupPayload({
       firstExamDate,
       subjects,
-      theme,
+      theme: 'light',
       lastSavedAt,
       lastBackupAt: exportedIso,
     })
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `revision-tracker-backup-${today}.json`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadTextFile(
+      JSON.stringify(payload, null, 2),
+      `revision-tracker-backup-${today}.json`,
+      'application/json',
+    )
     recordBackup()
     setExportNotice(`Downloaded revision-tracker-backup-${today}.json`)
     setResetNotice(null)
   }
 
-  const handleFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleExportCsv = () => {
+    const csv = buildStudyChecklistCsv(subjects, nowMs ?? Date.now())
+    downloadTextFile(csv, `t-to-do-checklist-${today}.csv`, 'text/csv;charset=utf-8')
+    setExportNotice(`Downloaded t-to-do-checklist-${today}.csv`)
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImportError(null)
     setImportNotice(null)
     setPendingImport(null)
@@ -157,368 +165,407 @@ export function DataView({ today, nowMs }: DataViewProps) {
 
   return (
     <motion.div
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10"
+      transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-[920px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
     >
-      <div className="bento-glass rounded-3xl p-5 sm:p-8">
-      <header className="border-b border-line pb-6">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          Data &amp; Backup
-        </h1>
-        <p className="mt-1.5 text-sm text-ink-muted text-pretty">
-          Everything saves automatically to this browser with no account and no
-          server. Export a JSON copy before clearing browser data or switching
-          devices.
-        </p>
-      </header>
-
-      <div className="divide-y divide-line">
-        {/* Autosave status */}
-        <section className="py-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-ink">
-                Autosave status
-              </h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                Every tick, rename, exam date, and preference saves immediately.
-                Schema version v{SCHEMA_VERSION}.
-              </p>
-            </div>
-            {saveError ? (
-              <span
-                role="alert"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink"
-              >
-                <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                Save failed — export a backup
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
-                <CheckCircle2 className="size-4 text-ink-muted" aria-hidden="true" />
-                {lastSavedLabel}
-              </span>
-            )}
-          </div>
-          <p className="mt-2 text-sm text-ink-muted tabular-nums">
-            {backupStatus.label}
-            {backupStatus.needsReminder &&
-              ' — it has been a week since your last export. Consider saving a fresh copy.'}
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--card-shadow)] sm:p-8">
+        <header className="border-b border-line pb-6">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            Data &amp; Timetable
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            Everything saves automatically in this browser. Manage exam dates,
+            daily targets, backups, and printable checklists below.
           </p>
-          <AnimatePresence>
-            {autoBackup && (
-              <motion.div
-                key="auto-backup-banner"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle/50 px-3.5 py-2.5 text-xs"
-              >
-                <span className="text-ink-muted tabular-nums">
-                  {confirmRecover
-                    ? 'Replace current progress with the IndexedDB snapshot?'
-                    : `Rolling auto-backup snapshot saved in IndexedDB (${formatTimeShort(autoBackup.savedAt) ?? 'recent'}).`}
+        </header>
+
+        <div className="divide-y divide-line">
+          {/* Autosave status */}
+          <section className="py-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-semibold text-ink">
+                  Autosave status
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Every tick, note, exam date, and preference saves instantly.
+                  Schema v{SCHEMA_VERSION}.
+                </p>
+              </div>
+              {saveError ? (
+                <span role="alert" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                  Save failed — export a backup
                 </span>
-                {confirmRecover ? (
-                  <div className="flex items-center gap-1.5">
-                    <motion.button
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink tabular-nums">
+                  <CheckCircle2 className="size-4 text-ink-muted" aria-hidden="true" />
+                  {lastSavedLabel}
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-sm text-ink-muted tabular-nums">
+              {backupStatus.label}
+              {backupStatus.needsReminder &&
+                ' — consider saving a fresh JSON copy.'}
+            </p>
+            <AnimatePresence>
+              {autoBackup && (
+                <motion.div
+                  key="auto-backup-banner"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle/60 px-3.5 py-2.5 text-xs"
+                >
+                  <span className="text-ink-muted tabular-nums">
+                    {confirmRecover
+                      ? 'Replace current progress with the IndexedDB snapshot?'
+                      : `IndexedDB auto-backup snapshot (${formatTimeShort(autoBackup.savedAt) ?? 'recent'}).`}
+                  </span>
+                  {confirmRecover ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          replaceAllData(autoBackup.data)
+                          setConfirmRecover(false)
+                          setPendingImport(null)
+                          setImportError(null)
+                          setResetNotice(null)
+                          setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
+                        }}
+                        className="btn-press min-h-[36px] rounded-lg bg-ink px-3 font-medium text-[var(--ink-inverse)]"
+                      >
+                        Confirm restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRecover(false)}
+                        className="btn-press min-h-[36px] rounded-lg border border-line-strong bg-surface px-3 font-medium text-ink hover:bg-surface-subtle"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
                       type="button"
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-                      onClick={() => {
-                        replaceAllData(autoBackup.data)
-                        setConfirmRecover(false)
-                        setPendingImport(null)
-                        setImportError(null)
-                        setResetNotice(null)
-                        setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
-                      }}
-                      className="min-h-[38px] rounded-lg bg-ink px-3 font-semibold text-[var(--ink-inverse)]"
+                      onClick={() => setConfirmRecover(true)}
+                      className="btn-press min-h-[36px] rounded-lg border border-line-strong bg-surface px-3 font-medium text-ink hover:bg-surface-subtle"
                     >
-                      Confirm restore
-                    </motion.button>
-                    <motion.button
+                      Recover snapshot
+                    </button>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+
+          {/* Preferences (Light-only: Daily goal + Sound) */}
+          <section className="py-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Preferences
+            </h2>
+            <div className="mt-4 flex flex-wrap items-center gap-6">
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
+                  Daily revision goal (units/day)
+                </span>
+                <div className="inline-flex rounded-xl border border-line bg-surface-subtle p-0.5" role="group" aria-label="Daily revision goal">
+                  {DAILY_GOAL_OPTIONS.map((opt) => {
+                    const active = dailyGoal === opt
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          setDailyGoal(opt)
+                          writeDailyGoal(opt)
+                        }}
+                        aria-pressed={active}
+                        className={cn(
+                          'btn-press min-h-[38px] min-w-[40px] rounded-lg px-2.5 text-xs font-medium tabular-nums transition-colors',
+                          active
+                            ? 'bg-ink text-[var(--ink-inverse)]'
+                            : 'text-ink-muted hover:text-ink',
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
+                  Click &amp; chime audio
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleSoundMuted}
+                  aria-pressed={!soundMuted}
+                  className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+                >
+                  {soundMuted ? (
+                    <>
+                      <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
+                      <span>Sound off</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="size-4 text-ink" aria-hidden="true" />
+                      <span>Sound on</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Default first exam date */}
+          <section className="py-6">
+            <label
+              htmlFor={firstExamInputId}
+              className="block font-display text-base font-semibold text-ink"
+            >
+              Default first exam date
+            </label>
+            <p className="mt-1 text-sm text-ink-muted">
+              Used for countdown and urgency until individual subject dates are set.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <input
+                id={firstExamInputId}
+                type="date"
+                value={firstExamDate}
+                onChange={(e) => {
+                  if (e.target.value) setFirstExamDate(e.target.value)
+                }}
+                className="min-h-[44px] rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink tabular-nums"
+              />
+              <span className="text-sm text-ink-muted">
+                {formatShortDate(firstExamDate, true)}
+              </span>
+            </div>
+          </section>
+
+          {/* Bulk Exam Timetable Editor */}
+          <section className="py-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Exam timetable
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Set exam dates for all 10 subjects in one place. Switching a subject off
+              removes it from countdown and Revise queue.
+            </p>
+
+            <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
+              {subjects.map((subject) => (
+                <li
+                  key={subject.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="min-w-[160px]">
+                    <p className="text-sm font-medium text-ink">{subject.name}</p>
+                    <p className="text-xs text-ink-muted">Semester {subject.semester}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <DateInputDMY
+                      id={`timetable-date-${subject.id}`}
+                      value={subject.examDate}
+                      onChange={(iso) => setSubjectExamDate(subject.id, iso)}
+                    />
+                    <button
                       type="button"
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-                      onClick={() => setConfirmRecover(false)}
-                      className="min-h-[38px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
+                      role="switch"
+                      aria-checked={subject.inEndSems}
+                      aria-label={`${subject.name} in end-sems`}
+                      onClick={() => setSubjectInEndSems(subject.id, !subject.inEndSems)}
+                      className={cn(
+                        'btn-press min-h-[38px] rounded-lg border px-2.5 text-xs font-medium transition-colors',
+                        subject.inEndSems
+                          ? 'border-ink bg-ink text-[var(--ink-inverse)]'
+                          : 'border-line-strong bg-surface text-ink-muted hover:text-ink',
+                      )}
+                    >
+                      {subject.inEndSems ? 'Active' : 'Off'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Export */}
+          <section className="py-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Export &amp; Print
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Save a full JSON backup, download a spreadsheet CSV checklist, or print a
+              clean black-and-white study plan.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] hover:opacity-92"
+              >
+                <Download className="size-4" aria-hidden="true" />
+                Export JSON backup
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+              >
+                <FileSpreadsheet className="size-4" aria-hidden="true" />
+                Export CSV checklist
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn-press no-print inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                Print study plan
+              </button>
+            </div>
+            {exportNotice && (
+              <p className="mt-2.5 text-sm text-ink-muted" role="status">
+                {exportNotice}
+              </p>
+            )}
+          </section>
+
+          {/* Import */}
+          <section className="py-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Import backup
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Validates the JSON file strictly before replacing anything currently saved.
+            </p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileChange}
+              className="sr-only"
+              aria-label="Choose JSON backup file"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="btn-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+            >
+              <Upload className="size-4" aria-hidden="true" />
+              Choose backup file
+            </button>
+
+            <AnimatePresence>
+              {importError && (
+                <motion.div
+                  key="import-error"
+                  role="alert"
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mt-3 rounded-xl border border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink"
+                >
+                  <strong className="font-medium">Import rejected:</strong>{' '}
+                  {importError} Your existing data was not changed.
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {pendingImport && (
+                <motion.div
+                  key="pending-import"
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mt-4 rounded-xl border border-line-strong bg-surface p-4"
+                >
+                  <p className="font-display text-base font-semibold text-ink">
+                    Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
+                  </p>
+                  <p className="mt-1 text-sm text-ink-muted tabular-nums">
+                    {pendingImport.summary.subjects} subjects ·{' '}
+                    {pendingImport.summary.units} units ·{' '}
+                    {pendingImport.summary.studiedUnits} studied ·{' '}
+                    {pendingImport.summary.totalTicks} total ticks · schema v
+                    {pendingImport.summary.schemaVersion}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={confirmImport}
+                      className="btn-press min-h-[44px] rounded-xl bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] hover:opacity-92"
+                    >
+                      Replace current data
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingImport(null)}
+                      className="btn-press min-h-[44px] rounded-xl border border-line px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
                     >
                       Cancel
-                    </motion.button>
+                    </button>
                   </div>
-                ) : (
-                  <motion.button
-                    type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-                    onClick={() => setConfirmRecover(true)}
-                    className="min-h-[38px] rounded-lg border border-line-strong bg-surface px-3 font-semibold text-ink hover:bg-surface-subtle"
-                  >
-                    Recover snapshot
-                  </motion.button>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
-
-        {/* Appearance & Sound preferences (accessible on phone & desktop without Ctrl+K) */}
-        <section className="py-6">
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Appearance &amp; Sound
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Choose your theme and soft click feedback. Both persist locally.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <div
-              role="group"
-              aria-label="Theme preference"
-              className="inline-flex rounded-xl border border-line bg-surface-subtle/70 p-0.5"
-            >
-              {(['light', 'dark'] as const).map((mode) => {
-                const active = theme === mode
-                return (
-                  <motion.button
-                    key={mode}
-                    type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-                    onClick={() => setTheme(mode)}
-                    aria-pressed={active}
-                    className={`relative inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${
-                      active ? 'text-[var(--ink-inverse)]' : 'text-ink-muted hover:text-ink'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="data-theme-pill"
-                        transition={
-                          prefersReducedMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 460, damping: 32 }
-                        }
-                        className="absolute inset-0 rounded-[10px] bg-ink shadow-sm"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-1.5">
-                      {mode === 'light' ? (
-                        <Sun className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Moon className="size-4" aria-hidden="true" />
-                      )}
-                      {mode === 'light' ? 'Light' : 'Dark'}
-                    </span>
-                  </motion.button>
-                )
-              })}
-            </div>
-
-            <motion.button
-              type="button"
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-              onClick={toggleSoundMuted}
-              aria-pressed={!soundMuted}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
-            >
-              {soundMuted ? (
-                <>
-                  <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
-                  <span>Sound off</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="size-4 text-ink" aria-hidden="true" />
-                  <span>Sound on</span>
-                </>
+                </motion.div>
               )}
-            </motion.button>
-          </div>
-        </section>
+            </AnimatePresence>
 
-        {/* First exam date */}
-        <section className="py-6">
-          <label
-            htmlFor={firstExamInputId}
-            className="block font-display text-lg font-semibold text-ink"
-          >
-            Default first exam date
-          </label>
-          <p className="mt-1 text-sm text-ink-muted text-pretty">
-            Used for the Home countdown until you set individual subject exam
-            dates.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <input
-              id={firstExamInputId}
-              type="date"
-              value={firstExamDate}
-              onChange={(e) => {
-                if (e.target.value) setFirstExamDate(e.target.value)
-              }}
-              className="min-h-[44px] rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink tabular-nums"
-            />
-            <span className="text-sm text-ink-muted">
-              {formatShortDate(firstExamDate, true)}
-            </span>
-          </div>
-        </section>
-
-        {/* Export */}
-        <section className="py-6">
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Export backup
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Saves all subjects, units, ticks, confidence levels, dates, and
-            settings as a versioned JSON file.
-          </p>
-          <button
-            type="button"
-            onClick={handleExport}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90 active:scale-[0.98]"
-          >
-            <Download className="size-4" aria-hidden="true" />
-            Export JSON backup
-          </button>
-          {exportNotice && (
-            <p className="mt-2.5 text-sm text-ink-muted" role="status">
-              {exportNotice}
-            </p>
-          )}
-        </section>
-
-        {/* Import */}
-        <section className="py-6">
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Import backup
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Validates the JSON file strictly before replacing anything currently
-            saved.
-          </p>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            onChange={handleFileChange}
-            className="sr-only"
-            aria-label="Choose JSON backup file"
-          />
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
-          >
-            <Upload className="size-4" aria-hidden="true" />
-            Choose backup file
-          </button>
-
-          <AnimatePresence>
-            {importError && (
-              <motion.div
-                key="import-error"
-                role="alert"
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
-                className="mt-3 rounded-lg border border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink"
-              >
-                <strong className="font-medium">Import rejected:</strong>{' '}
-                {importError} Your existing data was not changed.
-              </motion.div>
+            {importNotice && (
+              <p className="mt-2.5 text-sm font-medium text-ink" role="status">
+                {importNotice}
+              </p>
             )}
-          </AnimatePresence>
+          </section>
 
-          <AnimatePresence>
-            {pendingImport && (
-              <motion.div
-                key="pending-import"
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 rounded-xl border border-line-strong bg-surface p-4"
-              >
-                <p className="font-display text-base font-semibold text-ink">
-                  Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
-                </p>
-                <p className="mt-1 text-sm text-ink-muted tabular-nums">
-                  {pendingImport.summary.subjects} subjects ·{' '}
-                  {pendingImport.summary.units} units ·{' '}
-                  {pendingImport.summary.studiedUnits} studied ·{' '}
-                  {pendingImport.summary.totalTicks} total ticks · schema v
-                  {pendingImport.summary.schemaVersion}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <motion.button
-                    type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                    onClick={confirmImport}
-                    className="min-h-[44px] rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90"
-                  >
-                    Replace current data
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                    onClick={() => setPendingImport(null)}
-                    className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
-                  >
-                    Cancel
-                  </motion.button>
-                </div>
-              </motion.div>
+          {/* Reset all */}
+          <section className="py-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Reset all
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Clears every tick, note, date, and custom unit back to 0% across the 10
+              subjects. Requires typing <span className="font-mono font-medium text-ink">RESET</span>.
+            </p>
+            <button
+              type="button"
+              onClick={() => setResetOpen(true)}
+              className="btn-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-ink px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Reset all data
+            </button>
+            {resetNotice && (
+              <p className="mt-2.5 text-sm text-ink-muted" role="status">
+                {resetNotice}
+              </p>
             )}
-          </AnimatePresence>
+          </section>
+        </div>
 
-          {importNotice && (
-            <p className="mt-2.5 text-sm font-medium text-ink" role="status">
-              {importNotice}
-            </p>
-          )}
-        </section>
-
-        {/* Reset all */}
-        <section className="py-6">
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Reset all
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted text-pretty">
-            Clears every tick, date, confidence rating, and custom unit back to
-            0% across the 10 subjects. Requires typing{' '}
-            <span className="font-mono font-medium text-ink">RESET</span>.
-          </p>
-          <button
-            type="button"
-            onClick={() => setResetOpen(true)}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-ink px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
-          >
-            <RotateCcw className="size-4" aria-hidden="true" />
-            Reset all data
-          </button>
-          {resetNotice && (
-            <p className="mt-2.5 text-sm text-ink-muted" role="status">
-              {resetNotice}
-            </p>
-          )}
-        </section>
-      </div>
-
-      <ResetDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        onConfirm={() => {
-          resetAllData()
-          setImportNotice(null)
-          setPendingImport(null)
-          setResetNotice('All progress has been reset to 0%.')
-        }}
-      />
+        <ResetDialog
+          open={resetOpen}
+          onClose={() => setResetOpen(false)}
+          onConfirm={() => {
+            resetAllData()
+            setImportNotice(null)
+            setPendingImport(null)
+            setResetNotice('All progress has been reset to 0%.')
+          }}
+        />
       </div>
     </motion.div>
   )
