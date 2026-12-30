@@ -173,6 +173,7 @@ export default function App() {
 
           <Header
             activeRoute={activeNav}
+            today={today}
             onNavigate={(path) => navigate(path)}
           />
 

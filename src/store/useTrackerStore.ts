@@ -72,6 +72,8 @@ export type UndoPayload =
       unitId: string
       previousLastTouched: string | null
       previousRevisionLog: RevisionLogEntry[]
+      previousColumns?: Partial<Record<TickColumn, boolean>>
+      previousPyqsTimestamp?: number | null
     }
 
 export interface UndoToastItem {
@@ -105,6 +107,11 @@ interface TrackerState extends PersistedData {
     unitId: string,
     eventIndex: number,
     newTimestampMs: number,
+  ) => void
+  deleteRevisionEvent: (
+    subjectId: string,
+    unitId: string,
+    eventIndex: number,
   ) => void
   setUnitConfidence: (
     subjectId: string,
@@ -783,6 +790,89 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
+      deleteRevisionEvent: (subjectId, unitId, eventIndex) => {
+        if (!reconcileFromDisk()) return
+        const state = get()
+        if (state.loadError) return
+        const subject = state.subjects.find((s) => s.id === subjectId)
+        const unit = subject?.units.find((u) => u.id === unitId)
+        if (!subject || !unit || !unit.studied) return
+
+        const currentLog = getNormalizedRevisionLog(unit)
+        if (eventIndex < 0 || eventIndex >= currentLog.length) return
+
+        const deleted = currentLog[eventIndex]
+        const previousLastTouched = unit.lastTouched
+        const previousRevisionLog = [...currentLog]
+        const previousColumns: Partial<Record<TickColumn, boolean>> = {}
+        for (const col of TICK_COLUMNS) previousColumns[col] = unit[col]
+        const previousPyqsTimestamp = unit.pyqsTimestamp ?? null
+
+        let nextLog = currentLog.filter((_, idx) => idx !== eventIndex)
+        const stillHasStage = nextLog.some((e) => e.stage === deleted.stage)
+        const clearedCols = stillHasStage
+          ? []
+          : getCascadeClearColumns(deleted.stage)
+        const clearedSet = new Set(clearedCols)
+
+        if (clearedCols.length > 0) {
+          nextLog = nextLog.filter((e) => !clearedSet.has(e.stage))
+        }
+        nextLog.sort((a, b) => a.timestamp - b.timestamp)
+        const nextLastTouched =
+          nextLog.length > 0
+            ? toIsoFromMs(nextLog[nextLog.length - 1].timestamp)
+            : null
+
+        const stageLabel =
+          deleted.stage === 'studied' ? 'Studied' : deleted.stage.toUpperCase()
+
+        set({
+          subjects: state.subjects.map((s) => {
+            if (s.id !== subjectId) return s
+            return {
+              ...s,
+              units: s.units.map((u) => {
+                if (u.id !== unitId) return u
+                const updated: UnitRecord = {
+                  ...u,
+                  revisionLog: nextLog,
+                  lastTouched: nextLastTouched,
+                }
+                for (const col of clearedCols) {
+                  updated[col] = false
+                }
+                if (clearedSet.has('pyqs')) {
+                  updated.pyqsTimestamp = null
+                }
+                if (nextLog.length === 0) {
+                  for (const col of TICK_COLUMNS) updated[col] = false
+                  updated.pyqsTimestamp = null
+                  updated.lastTouched = null
+                }
+                return updated
+              }),
+            }
+          }),
+          lastSavedAt: new Date().toISOString(),
+          undoToast: {
+            id: createId('undo'),
+            message: stillHasStage
+              ? `Deleted ${stageLabel} revision log on ${unit.name}`
+              : `Deleted ${stageLabel} revision on ${unit.name}`,
+            payload: {
+              kind: 'restore-revision-log',
+              subjectId,
+              unitId,
+              previousLastTouched,
+              previousRevisionLog,
+              previousColumns,
+              previousPyqsTimestamp,
+            },
+          },
+        })
+      },
+
       setUnitConfidence: (subjectId, unitId, confidence) => {
         if (!reconcileFromDisk()) return
         const state = get()
@@ -1052,15 +1142,19 @@ export const useTrackerStore = create<TrackerState>()(
             if (s.id !== payload.subjectId) return s
             return {
               ...s,
-              units: s.units.map((u) =>
-                u.id === payload.unitId
-                  ? {
-                      ...u,
-                      lastTouched: payload.previousLastTouched,
-                      revisionLog: payload.previousRevisionLog,
-                    }
-                  : u,
-              ),
+              units: s.units.map((u) => {
+                if (u.id !== payload.unitId) return u
+                const updated: UnitRecord = {
+                  ...u,
+                  ...(payload.previousColumns ?? {}),
+                  lastTouched: payload.previousLastTouched,
+                  revisionLog: payload.previousRevisionLog,
+                }
+                if (payload.previousPyqsTimestamp !== undefined) {
+                  updated.pyqsTimestamp = payload.previousPyqsTimestamp
+                }
+                return updated
+              }),
             }
           })
           set({

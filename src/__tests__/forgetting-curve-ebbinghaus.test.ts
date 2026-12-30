@@ -224,4 +224,62 @@ describe('Ebbinghaus forgetting curve engine', () => {
     unit = useTrackerStore.getState().subjects[0].units[0]
     expect(unit.revisionLog![1].timestamp).toBeGreaterThan(oneDayAgo)
   })
+
+  it('deletes duplicate or stage revisions, recalculates stability & curve accurately, and supports full Undo', async () => {
+    const { useTrackerStore } = await import('../store/useTrackerStore')
+    useTrackerStore.getState().resetAllData()
+
+    const now = Date.now()
+    const tStudied = now - 5 * MS_PER_DAY
+    const tR1 = now - 3 * MS_PER_DAY
+    const tR2a = now - 1 * MS_PER_DAY
+    const tR2b = now - 2 * 3_600_000
+
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', tStudied)
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', tR1)
+    useTrackerStore.getState().markUnitRevisedNow('data-structures', 'data-structures-u1', tR2a)
+    useTrackerStore.getState().reviseUnitToday('data-structures', 'data-structures-u1', tR2b)
+
+    let unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.revisionLog).toHaveLength(4)
+    expect(getUnitRetentionMetrics(unit, now).stabilityDays).toBe(7.5)
+
+    // 1. Delete duplicate R2 entry -> keeps R2 true, rolls curve back to tR2a (1 day ago)
+    useTrackerStore.getState().deleteRevisionEvent('data-structures', 'data-structures-u1', 3)
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.r2).toBe(true)
+    expect(unit.revisionLog).toHaveLength(3)
+    expect(getUnitRetentionMetrics(unit, now).retentionPercent).toBeCloseTo(100 * Math.exp(-1 / 7.5), 1)
+
+    // 2. Delete the only R2 entry -> clears R2, drops stability back to R1 (3.5d)
+    useTrackerStore.getState().deleteRevisionEvent('data-structures', 'data-structures-u1', 2)
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.r2).toBe(false)
+    expect(unit.r1).toBe(true)
+    expect(unit.revisionLog).toHaveLength(2)
+    expect(getUnitRetentionMetrics(unit, now).stabilityDays).toBe(3.5)
+    expect(getUnitRetentionMetrics(unit, now).retentionPercent).toBeCloseTo(100 * Math.exp(-3 / 3.5), 1)
+
+    // Undo restores R2, exact revision log, and 7.5d stability
+    useTrackerStore.getState().applyUndo()
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.r2).toBe(true)
+    expect(unit.revisionLog).toHaveLength(3)
+    expect(getUnitRetentionMetrics(unit, now).stabilityDays).toBe(7.5)
+
+    // 3. Delete sole Studied entry -> cascades to unstudied (clears R1, R2, lastTouched) + Undo restores all
+    useTrackerStore.getState().deleteRevisionEvent('data-structures', 'data-structures-u1', 0)
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.studied).toBe(false)
+    expect(unit.r1).toBe(false)
+    expect(unit.r2).toBe(false)
+    expect(unit.lastTouched).toBeNull()
+    expect(unit.revisionLog).toHaveLength(0)
+
+    useTrackerStore.getState().applyUndo()
+    unit = useTrackerStore.getState().subjects[0].units[0]
+    expect(unit.studied).toBe(true)
+    expect(unit.r2).toBe(true)
+    expect(unit.revisionLog).toHaveLength(3)
+  })
 })

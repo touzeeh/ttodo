@@ -127,15 +127,15 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('status')).toContainText(/Tick R1 first to unlock R2/i)
 
   await tapOrClick(page, page.getByRole('button', { name: /Unit 1, R1 not done/i }), isMobile)
-  await tapOrClick(page, page.getByRole('button', { name: /Unit 1, PYQs not done/i }), isMobile)
   await expect(page.getByRole('button', { name: /Unit 1, R2 not done/i })).not.toHaveAttribute('aria-disabled', 'true')
+  // PYQs section removed from every subject UI
+  await expect(page.getByRole('button', { name: /PYQs/i })).toHaveCount(0)
 
   await tapOrClick(page, page.getByRole('button', { name: /Unit 1, Studied done/i }), isMobile)
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
   await tapOrClick(page, page.getByRole('button', { name: /Unit 3, Studied not done/i }), isMobile)
   await tapOrClick(page, page.getByRole('button', { name: 'Undo', exact: true }), isMobile)
   await expect(page.getByRole('button', { name: /Unit 1, R1 done/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Unit 1, PYQs done/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /Unit 3, Studied done/i })).toBeVisible()
 
   // Automatic Status badges appear (no manual radio group)
@@ -173,6 +173,15 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
 
   await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page.getByRole('button', { name: 'Progress', exact: true })).toHaveCount(0)
+  // Verify 3D on/off switch toggles and persists cleanly
+  const toggle3d = page.getByRole('switch', { name: '3D on/off' })
+  await expect(toggle3d).toBeVisible()
+  await tapOrClick(page, toggle3d, isMobile)
+  await expect(toggle3d).toHaveAttribute('aria-checked', 'false')
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(page.getByRole('switch', { name: '3D on/off' })).toHaveAttribute('aria-checked', 'false')
+  await tapOrClick(page, page.getByRole('switch', { name: '3D on/off' }), isMobile)
+  await expect(page.getByRole('switch', { name: '3D on/off' })).toHaveAttribute('aria-checked', 'true')
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   )
@@ -216,7 +225,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await tapOrClick(page, page.getByRole('button', { name: 'Replace current data' }), isMobile)
   const restored = await readStoredStats(page)
   expect(restored.studied).toBe(42)
-  expect(restored.ticks).toBe(51)
+  expect(restored.ticks).toBe(50)
 
   expect(consoleErrors).toEqual([])
   expect(pageErrors).toEqual([])
@@ -265,9 +274,13 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
-  // All old ticks survived
+  // All old ticks survived (including legacy PYQs in storage)
   await expect(page.getByRole('button', { name: /Arrays, R5 done/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Arrays, PYQs done/i })).toBeVisible()
+  const savedPyqs = await page.evaluate((key) => {
+    const d = JSON.parse(localStorage.getItem(key)!)
+    return d.state.subjects.find((s: { id: string }) => s.id === 'data-structures').units[0].pyqs
+  }, STORAGE_KEY)
+  expect(savedPyqs).toBe(true)
   // Automatic status ignores stale manual confidence ('weak' -> 'Strong', 'strong' -> 'Weak')
   await expect(page.getByText('Strong', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Done', { exact: true }).first()).toBeVisible()

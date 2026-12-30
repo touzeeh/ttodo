@@ -40,6 +40,10 @@ interface SubjectViewProps {
   onBack: () => void
 }
 
+const VISIBLE_TICK_COLUMNS: readonly TickColumn[] = TICK_COLUMNS.filter(
+  (col) => col !== 'pyqs',
+)
+
 function getTickColor(col: TickColumn, subjectAccent: string, theme: 'light' | 'dark'): {
   bg: string
   checkColor: string
@@ -313,6 +317,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const toggleTick = useTrackerStore((s) => s.toggleTick)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
   const updateRevisionEventTimestamp = useTrackerStore((s) => s.updateRevisionEventTimestamp)
+  const deleteRevisionEvent = useTrackerStore((s) => s.deleteRevisionEvent)
   const renameUnit = useTrackerStore((s) => s.renameUnit)
   const addUnit = useTrackerStore((s) => s.addUnit)
   const removeUnit = useTrackerStore((s) => s.removeUnit)
@@ -631,7 +636,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                   <th scope="col" className="w-[240px] max-w-[260px] px-4 py-3 text-left">
                     Unit
                   </th>
-                  {TICK_COLUMNS.map((col) => (
+                  {VISIBLE_TICK_COLUMNS.map((col) => (
                     <th
                       key={col}
                       scope="col"
@@ -711,7 +716,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         />
                       </td>
 
-                      {TICK_COLUMNS.map((col) => (
+                      {VISIBLE_TICK_COLUMNS.map((col) => (
                         <td
                           key={col}
                           className="px-1 py-2 text-center align-middle"
@@ -896,8 +901,8 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-4 gap-1.5">
-                    {TICK_COLUMNS.map((col) => (
+                  <div className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                    {VISIBLE_TICK_COLUMNS.map((col) => (
                       <TickCell
                         key={col}
                         unit={unit}
@@ -932,10 +937,6 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             <Plus className="size-4" aria-hidden="true" />
             Add unit
           </motion.button>
-
-          <p className="text-xs text-ink-muted">
-            Unticking a box clears later revisions with Undo.
-          </p>
         </div>
       </section>
 
@@ -958,6 +959,11 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         onUpdateEventTimestamp={(idx, ts) => {
           if (activeCurveUnitId) {
             updateRevisionEventTimestamp(subject.id, activeCurveUnitId, idx, ts)
+          }
+        }}
+        onDeleteEvent={(idx) => {
+          if (activeCurveUnitId) {
+            deleteRevisionEvent(subject.id, activeCurveUnitId, idx)
           }
         }}
       />

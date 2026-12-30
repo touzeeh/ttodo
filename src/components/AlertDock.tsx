@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Activity, AlertTriangle, Check, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { Activity, Check, ChevronDown, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import { burstConfettiFromElement } from '../lib/confetti'
@@ -174,7 +174,6 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
   const theme = useTrackerStore((s) => s.theme)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
 
-  const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const { items, criticalCount, dueSoonCount } = useMemo(
@@ -204,69 +203,54 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
         </h2>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span
-          className="rounded-full px-2 py-0.5 font-numeric text-[11px] font-bold tabular-nums"
-          style={{
-            backgroundColor: hasCritical
-              ? theme === 'dark'
-                ? 'rgba(244,63,94,0.22)'
-                : '#FDECEF'
-              : 'var(--surface-subtle)',
-            color: hasCritical
-              ? theme === 'dark'
-                ? '#FDA4AF'
-                : '#B91C1C'
-              : 'var(--ink-muted)',
-          }}
-        >
-          <motion.span
-            key={criticalCount}
-            initial={prefersReducedMotion ? false : { scale: 1.2, opacity: 0.7 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-            className="inline-block"
-          >
-            {criticalCount}
-          </motion.span>{' '}
-          &lt; 60%
-        </span>
-        {rightSlot}
-      </div>
+      {rightSlot && <div className="flex shrink-0 items-center">{rightSlot}</div>}
     </div>
   )
 
   const renderList = () => (
-    <div className="subtle-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-2.5">
-      {visibleItems.length === 0 ? (
-        <p className="py-6 text-center text-xs text-ink-muted">
-          No studied units yet. Mark a unit studied to track live retention.
-        </p>
-      ) : (
-        <ul className="space-y-2.5">
-          <AnimatePresence initial={false} mode="popLayout">
-            {visibleItems.map((item) => (
-              <AlertRow
-                key={`${item.subjectId}-${item.unitId}`}
-                item={item}
-                accent={getSubjectAccent(item.subjectId, theme)}
-                theme={theme}
-                onJump={() => {
-                  setDrawerOpen(false)
-                  onJumpToCurve(item.subjectId, item.unitId)
-                }}
-                onRevise={(ts) => markUnitRevisedNow(item.subjectId, item.unitId, ts)}
-              />
-            ))}
-          </AnimatePresence>
-        </ul>
-      )}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="subtle-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3">
+        {visibleItems.length === 0 ? (
+          <p className="py-6 text-center text-xs text-ink-muted">
+            No studied units yet. Mark a unit studied to track live retention.
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            <AnimatePresence initial={false} mode="popLayout">
+              {visibleItems.map((item) => (
+                <AlertRow
+                  key={`${item.subjectId}-${item.unitId}`}
+                  item={item}
+                  accent={getSubjectAccent(item.subjectId, theme)}
+                  theme={theme}
+                  onJump={() => {
+                    setDrawerOpen(false)
+                    onJumpToCurve(item.subjectId, item.unitId)
+                  }}
+                  onRevise={(ts) => markUnitRevisedNow(item.subjectId, item.unitId, ts)}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </div>
+      {/* Smooth bottom fade prevents clipped cards from slicing starkly against the panel border */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-10"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'linear-gradient(to top, rgba(18, 27, 46, 0.96) 0%, rgba(18, 27, 46, 0) 100%)'
+              : 'linear-gradient(to top, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 100%)',
+        }}
+      />
     </div>
   )
 
   return (
     <>
-      {/* Desktop docked collapsible right-side panel (xl+) */}
+      {/* Desktop docked right-side panel (xl+) */}
       <aside
         aria-label="Live retention alerts"
         className="hidden xl:block"
@@ -275,54 +259,16 @@ export function AlertDock({ nowMs, today, onJumpToCurve }: AlertDockProps) {
           className="sticky"
           style={{ top: 84 }}
         >
-          <AnimatePresence mode="wait" initial={false}>
-            {collapsed ? (
-              <motion.button
-                key="dock-collapsed"
-                type="button"
-                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: 10 }}
-                animate={{ opacity: 1, scale: 1, x: 0 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: 10 }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => setCollapsed(false)}
-                className="bento-glass flex flex-col items-center gap-2 rounded-2xl px-2.5 py-4 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                aria-label="Expand Revise Now alert dock"
-              >
-                <AlertTriangle
-                  className={cn('size-4', hasCritical ? 'text-rose-500' : 'text-ink-muted')}
-                  aria-hidden="true"
-                />
-                <span className="font-numeric text-xs font-bold tabular-nums">
-                  {criticalCount}
-                </span>
-              </motion.button>
-            ) : (
-              <motion.div
-                key="dock-expanded"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 16, scale: 0.97 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="bento-glass flex w-[310px] flex-col overflow-hidden rounded-3xl"
-                style={{ maxHeight: 'calc(100vh - 104px)' }}
-              >
-                {renderHeader(
-                  <motion.button
-                    type="button"
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
-                    onClick={() => setCollapsed(true)}
-                    aria-label="Collapse alert dock"
-                    title="Collapse"
-                    className="inline-flex size-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                  >
-                    <ChevronRight className="size-4" aria-hidden="true" />
-                  </motion.button>,
-                )}
-                {renderList()}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="bento-glass flex w-[310px] flex-col overflow-hidden rounded-2xl"
+            style={{ maxHeight: 'calc(100vh - 108px)' }}
+          >
+            {renderHeader()}
+            {renderList()}
+          </motion.div>
         </div>
       </aside>
 

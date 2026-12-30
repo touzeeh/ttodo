@@ -1,6 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Calendar } from 'lucide-react'
-import { useMemo } from 'react'
+import { Box, Calendar } from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import {
+  isWebGLAvailable,
+  readDesk3DPreference,
+  writeDesk3DPreference,
+} from '../lib/3d-pref'
 import { cn } from '../lib/cn'
 import { formatShortDate, getBackupStatus } from '../lib/dates'
 import {
@@ -15,6 +20,7 @@ import { getSubjectAccent } from '../lib/subject-colors'
 import {
   getReadinessForecast,
   getSubjectNextRevisionLabel,
+  getUnitRetentionMetrics,
 } from '../utils/forgettingCurve'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
@@ -28,8 +34,30 @@ import { ConfettiBurst } from './ConfettiBurst'
 import { HeroOrb3D } from './HeroOrb3D'
 import { OdometerNumber } from './OdometerNumber'
 import { RollingNumber } from './RollingNumber'
+import { StudyDeskErrorBoundary } from './StudyDeskErrorBoundary'
 import { SubjectArtwork3D } from './SubjectArtwork3D'
 import { TiltCard3D } from './TiltCard3D'
+
+const StudyDesk3D = lazy(() => import('./StudyDesk3D'))
+
+function getDeskZoneBadge(subject: SubjectRecord, nowMs: number): {
+  label: string
+  color: string
+} {
+  let hasRed = false
+  let hasBlue = false
+  let hasGreen = false
+  for (const unit of subject.units) {
+    const tier = getUnitRetentionMetrics(unit, nowMs).tier
+    if (tier === 'critical') hasRed = true
+    else if (tier === 'due-soon') hasBlue = true
+    else if (tier === 'safe') hasGreen = true
+  }
+  if (hasRed) return { label: 'Red', color: '#DC2626' }
+  if (hasBlue) return { label: 'Blue', color: '#2563EB' }
+  if (hasGreen) return { label: 'Green', color: '#16A34A' }
+  return { label: 'Unstudied', color: '#8A8173' }
+}
 
 interface HomeViewProps {
   today: string
@@ -198,6 +226,19 @@ export function HomeView({
   const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
   const sweepEvent = useTrackerStore((s) => s.sweepEvent)
   const clearSweepEvent = useTrackerStore((s) => s.clearSweepEvent)
+  const [desk3DEnabled, setDesk3DEnabled] = useState<boolean>(() => readDesk3DPreference())
+  const [webglFailed, setWebglFailed] = useState(false)
+  const webglSupported = useMemo(() => isWebGLAvailable(), [])
+  const canShow3D =
+    desk3DEnabled && webglSupported && !webglFailed && !prefersReducedMotion
+
+  const toggleDesk3D = () => {
+    setDesk3DEnabled((prev) => {
+      const next = !prev
+      writeDesk3DPreference(next)
+      return next
+    })
+  }
 
   const countdown = useMemo(
     () => getCountdownInfo(subjects, firstExamDate, today),
@@ -379,61 +420,180 @@ export function HomeView({
             </div>
           </motion.section>
 
-          {/* 2. Systematic Semester 3 & Semester 2 3D Card Grids */}
-          {semesters.map(({ num, title, percent, studied, total }, semIdx) => {
-            const semSubjects = subjects.filter((s) => s.semester === num)
-            const baseDelay = semIdx === 0 ? 0.08 : 0.22
-            return (
-              <section
-                key={`sem-${num}`}
-                aria-labelledby={`sem-heading-${num}`}
-              >
-                <motion.div
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, delay: baseDelay, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="mb-3 flex flex-wrap items-baseline justify-between gap-2 px-0.5"
-                >
-                  <h2
-                    id={`sem-heading-${num}`}
-                    className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl"
-                  >
-                    {title}
-                  </h2>
-                  <span className="text-xs font-medium text-ink-muted tabular-nums sm:text-sm">
-                    <RollingNumber
-                      value={percent}
-                      suffix="%"
-                      className="font-semibold text-ink"
-                    />{' '}
-                    ready
-                    <span className="mx-1.5 opacity-45">·</span>
-                    {studied}/{total} studied
-                    <span className="mx-1.5 opacity-45">·</span>
-                    {semSubjects.length} subjects
-                  </span>
-                </motion.div>
+          {/* 3D Desk toggle strip (saves preference, falls back cleanly when off / no WebGL / reduced motion) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <span className="text-xs font-semibold text-ink-muted">
+              {canShow3D
+                ? '3D study desk · Hover lifts a stack, click opens subject'
+                : '2D subject cards'}
+            </span>
+            <motion.button
+              type="button"
+              role="switch"
+              aria-checked={desk3DEnabled}
+              aria-label="3D on/off"
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+              onClick={toggleDesk3D}
+              className={cn(
+                'inline-flex min-h-[38px] items-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors',
+                desk3DEnabled && !prefersReducedMotion && webglSupported && !webglFailed
+                  ? 'border-line-strong bg-ink text-[var(--ink-inverse)]'
+                  : 'border-line-strong bg-surface text-ink hover:bg-surface-subtle',
+              )}
+            >
+              <Box className="size-3.5" aria-hidden="true" />
+              <span>3D {desk3DEnabled ? 'on' : 'off'}</span>
+            </motion.button>
+          </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3.5">
-                  {semSubjects.map((subject, idx) => (
-                    <SubjectPictureCard
-                      key={subject.id}
-                      subject={subject}
-                      today={today}
-                      nowMs={nowMs}
-                      theme={theme}
-                      delay={baseDelay + 0.04 + idx * 0.04}
-                      onSelect={() => onOpenSubject(subject.id)}
-                    />
-                  ))}
-                </div>
-              </section>
+          {/* 2. Systematic 3D Study Desk (+ accessible keyboard list) OR 2D Card Grids */}
+          {(() => {
+            const render2DGrids = () => (
+              <div className="space-y-6">
+                {semesters.map(({ num, title, percent, studied, total }, semIdx) => {
+                  const semSubjects = subjects.filter((s) => s.semester === num)
+                  const baseDelay = semIdx === 0 ? 0.08 : 0.22
+                  return (
+                    <section
+                      key={`sem-${num}`}
+                      aria-labelledby={`sem-heading-${num}`}
+                    >
+                      <motion.div
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.28, delay: baseDelay, ease: [0.22, 1, 0.36, 1] }
+                        }
+                        className="mb-3 flex flex-wrap items-baseline justify-between gap-2 px-0.5"
+                      >
+                        <h2
+                          id={`sem-heading-${num}`}
+                          className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl"
+                        >
+                          {title}
+                        </h2>
+                        <span className="text-xs font-medium text-ink-muted tabular-nums sm:text-sm">
+                          <RollingNumber
+                            value={percent}
+                            suffix="%"
+                            className="font-semibold text-ink"
+                          />{' '}
+                          ready
+                          <span className="mx-1.5 opacity-45">·</span>
+                          {studied}/{total} studied
+                          <span className="mx-1.5 opacity-45">·</span>
+                          {semSubjects.length} subjects
+                        </span>
+                      </motion.div>
+
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3.5">
+                        {semSubjects.map((subject, idx) => (
+                          <SubjectPictureCard
+                            key={subject.id}
+                            subject={subject}
+                            today={today}
+                            nowMs={nowMs}
+                            theme={theme}
+                            delay={baseDelay + 0.04 + idx * 0.04}
+                            onSelect={() => onOpenSubject(subject.id)}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )
+                })}
+              </div>
             )
-          })}
+
+            if (!canShow3D) {
+              return render2DGrids()
+            }
+
+            return (
+              <div className="space-y-4">
+                <StudyDeskErrorBoundary fallback={render2DGrids()}>
+                  <Suspense fallback={render2DGrids()}>
+                    <StudyDesk3D
+                      subjects={subjects}
+                      theme={theme}
+                      nowMs={nowMs}
+                      onOpenSubject={(id) => onOpenSubject(id)}
+                      onContextLost={() => setWebglFailed(true)}
+                    />
+                  </Suspense>
+                </StudyDeskErrorBoundary>
+
+                {/* Keyboard-accessible normal HTML list mirroring every 3D stack */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {semesters.map(({ num, title, percent, studied, total }) => {
+                    const semSubjects = subjects.filter((s) => s.semester === num)
+                    return (
+                      <section
+                        key={`kbd-sem-${num}`}
+                        aria-labelledby={`sem-heading-${num}`}
+                        className="bento-glass rounded-md p-3.5"
+                      >
+                        <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-line pb-2">
+                          <h2
+                            id={`sem-heading-${num}`}
+                            className="font-display text-base font-bold tracking-tight text-ink"
+                          >
+                            {title}
+                          </h2>
+                          <span className="text-[11px] font-medium text-ink-muted tabular-nums">
+                            {percent}% ready · {studied}/{total}
+                          </span>
+                        </div>
+                        <ul className="divide-y divide-line/60">
+                          {semSubjects.map((subject) => {
+                            const prog = getSubjectProgress(subject)
+                            const accent = getSubjectAccent(subject.id, theme)
+                            const zone = getDeskZoneBadge(subject, nowMs)
+                            return (
+                              <li key={subject.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenSubject(subject.id)}
+                                  className="flex min-h-[44px] w-full items-center justify-between gap-2 px-1 text-left text-sm transition-colors hover:bg-surface-subtle/60 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <span
+                                      className="size-2.5 shrink-0"
+                                      style={{ backgroundColor: accent }}
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate font-semibold text-ink">
+                                      {subject.name}
+                                    </span>
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums">
+                                    <span className="font-semibold text-ink">
+                                      {prog.examReadyPercent}%
+                                    </span>
+                                    <span
+                                      className="rounded-[3px] border px-1.5 py-0.5 text-[10px] font-bold"
+                                      style={{
+                                        borderColor: zone.color,
+                                        color: zone.color,
+                                      }}
+                                    >
+                                      {zone.label}
+                                    </span>
+                                  </span>
+                                </button>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </section>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
 
           <AnimatePresence>
             {backupStatus.needsReminder && (

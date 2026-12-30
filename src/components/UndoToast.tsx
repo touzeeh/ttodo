@@ -21,7 +21,7 @@ export function UndoToast() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-safe"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[65] flex justify-center px-4 pb-safe"
       aria-live="polite"
       aria-atomic="true"
     >

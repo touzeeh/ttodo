@@ -8,6 +8,7 @@ import {
   Clock,
   History,
   ShieldCheck,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react'
@@ -36,14 +37,15 @@ interface UnitCurveModalProps {
   onClose: () => void
   onReviseDone: (timestampMs?: number) => void
   onUpdateEventTimestamp?: (eventIndex: number, timestampMs: number) => void
+  onDeleteEvent?: (eventIndex: number) => void
 }
 
 const SVG_W = 680
-const SVG_H = 264
+const SVG_H = 212
 const PAD_L = 44
 const PAD_R = 20
-const PAD_T = 26
-const PAD_B = 34
+const PAD_T = 24
+const PAD_B = 28
 const PLOT_W = SVG_W - PAD_L - PAD_R
 const PLOT_H = SVG_H - PAD_T - PAD_B
 
@@ -81,6 +83,7 @@ export function UnitCurveModal({
   onClose,
   onReviseDone,
   onUpdateEventTimestamp,
+  onDeleteEvent,
 }: UnitCurveModalProps) {
   const prefersReducedMotion = useReducedMotion()
   const gradId = useId()
@@ -89,6 +92,7 @@ export function UnitCurveModal({
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null)
   const pickerOpen = pickerAnchor !== null
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [confirmDeleteIdx, setConfirmDeleteIdx] = useState<number | null>(null)
   const [editingEvent, setEditingEvent] = useState<{
     index: number
     timestamp: number
@@ -103,6 +107,7 @@ export function UnitCurveModal({
     setPickerAnchor(null)
     setEditingEvent(null)
     setHistoryOpen(false)
+    setConfirmDeleteIdx(null)
     onClose()
   }
 
@@ -114,6 +119,7 @@ export function UnitCurveModal({
         setPickerAnchor(null)
         setEditingEvent(null)
         setHistoryOpen(false)
+        setConfirmDeleteIdx(null)
         onClose()
       }
     }
@@ -246,123 +252,124 @@ export function UnitCurveModal({
                   ? `0 28px 70px -20px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.12)`
                   : `0 28px 64px -20px rgba(18,30,56,0.28), 0 0 0 1px rgba(255,255,255,0.9), inset 0 1px 0 #FFFFFF`,
             }}
-            className="relative z-10 max-h-[92dvh] w-full max-w-[720px] overflow-y-auto rounded-3xl border-[1.5px] p-5 sm:p-6"
+            className="relative z-10 flex max-h-[92dvh] w-full max-w-[720px] flex-col overflow-hidden rounded-md border-[1.5px]"
           >
-            {/* Glowing top accent ribbon */}
+            {/* Glowing top accent ribbon cleanly clipped to symmetrical flat edge */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[4px]"
+              className="h-[4px] w-full shrink-0"
               style={{
                 background: `linear-gradient(90deg, ${accent} 0%, ${tierBorderColor} 65%, ${accent} 100%)`,
               }}
             />
 
-            {/* Subtle corner ambient wash */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-20 -top-20 size-56 rounded-full opacity-20 blur-3xl"
-              style={{ backgroundColor: accent }}
-            />
-
-            <motion.button
-              type="button"
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
-              onClick={handleClose}
-              aria-label="Close forgetting curve"
-              className="absolute right-3.5 top-4 inline-flex size-10 items-center justify-center rounded-xl border border-line bg-surface-subtle/70 text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </motion.button>
-
-            {/* Decorated Header with Icon Tile & Live Stage Chips */}
-            <div className="relative flex items-start gap-3 pr-12">
+            <div className="subtle-scroll relative flex-1 overflow-y-auto p-4 sm:p-5">
+              {/* Subtle corner ambient wash */}
               <div
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl border"
-                style={{
-                  backgroundColor: theme === 'dark' ? `${accent}24` : `${accent}16`,
-                  borderColor: `${accent}48`,
-                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 6px 14px -8px ${accent}`,
-                }}
                 aria-hidden="true"
+                className="pointer-events-none absolute -left-20 -top-20 size-56 rounded-full opacity-20 blur-3xl"
+                style={{ backgroundColor: accent }}
+              />
+
+              <motion.button
+                type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                onClick={handleClose}
+                aria-label="Close forgetting curve"
+                className="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-sm border border-line bg-surface-subtle/70 text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
               >
-                <Activity className="size-5" style={{ color: accent }} strokeWidth={2.3} />
+                <X className="size-4" aria-hidden="true" />
+              </motion.button>
+
+              {/* Decorated Header with Square Icon Tile & Live Stage Chips */}
+              <div className="relative flex items-start gap-3 pr-12">
+                <div
+                  className="flex size-11 shrink-0 items-center justify-center rounded-sm border"
+                  style={{
+                    backgroundColor: theme === 'dark' ? `${accent}24` : `${accent}16`,
+                    borderColor: `${accent}48`,
+                    boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 6px 14px -8px ${accent}`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <Activity className="size-5" style={{ color: accent }} strokeWidth={2.3} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold" style={{ color: accent }}>
+                    {subjectName} · Ebbinghaus Forgetting Curve
+                  </p>
+                  <h2 className="mt-0.5 font-display text-2xl font-bold leading-tight tracking-tight text-ink">
+                    {unit.name}
+                  </h2>
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold" style={{ color: accent }}>
-                  {subjectName} · Ebbinghaus Forgetting Curve
-                </p>
-                <h2 className="mt-0.5 font-display text-2xl font-bold leading-tight tracking-tight text-ink">
-                  {unit.name}
-                </h2>
-              </div>
-            </div>
-
-            {/* Stage progress chips */}
-            <div
-              className="relative mt-3.5 flex flex-wrap items-center gap-1.5"
-              aria-label="Completed stages"
-            >
-              {TICK_COLUMNS.map((col, idx) => {
-                const done = unit[col]
-                return (
-                  <motion.span
-                    key={col}
-                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.88 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: prefersReducedMotion ? 0 : idx * 0.028, duration: 0.18 }}
-                    style={
-                      done
-                        ? {
-                            backgroundColor: theme === 'dark' ? `${accent}2A` : `${accent}18`,
-                            borderColor: `${accent}66`,
-                            color: accent,
-                          }
-                        : undefined
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                      done
-                        ? ''
-                        : 'border-line bg-surface-subtle/50 text-ink-muted/75'
-                    }`}
-                  >
-                    {done && <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />}
-                    <span>{TICK_COLUMN_LABELS[col]}</span>
-                  </motion.span>
-                )
-              })}
-            </div>
-
-            {!curve ? (
+              {/* Stage progress chips (PYQs removed per request) */}
               <div
-                className="mt-5 rounded-2xl border border-dashed border-line-strong bg-surface-subtle/50 p-6 text-center"
-                style={{ boxShadow: softShadow }}
+                className="relative mt-3.5 flex flex-wrap items-center gap-1.5"
+                aria-label="Completed stages"
               >
-                <p className="text-sm font-semibold text-ink">
-                  This unit hasn&apos;t been studied yet (0% retention).
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Mark it studied below to start plotting its live Ebbinghaus decay curve.
-                </p>
+                {TICK_COLUMNS.filter((col) => col !== 'pyqs').map((col, idx) => {
+                  const done = unit[col]
+                  return (
+                    <motion.span
+                      key={col}
+                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: prefersReducedMotion ? 0 : idx * 0.028, duration: 0.18 }}
+                      style={
+                        done
+                          ? {
+                              backgroundColor: theme === 'dark' ? `${accent}2A` : `${accent}18`,
+                              borderColor: `${accent}66`,
+                              color: accent,
+                            }
+                          : undefined
+                      }
+                      className={`inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        done
+                          ? ''
+                          : 'border-line bg-surface-subtle/50 text-ink-muted/75'
+                      }`}
+                    >
+                      {done && <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />}
+                      <span>{TICK_COLUMN_LABELS[col]}</span>
+                    </motion.span>
+                  )
+                })}
               </div>
-            ) : (
-              <>
-                {/* 4 Decorated KPI Boxes with borders, top ribbons, icons, gauges & spring entrance */}
-                <div className="relative mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {/* 1. Live Retention */}
-                  <motion.div
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                    transition={{ delay: prefersReducedMotion ? 0 : 0.03, duration: 0.22 }}
-                    style={{
-                      backgroundColor: cardSurface,
-                      borderColor: `${tierBorderColor}44`,
-                      borderTopColor: tierBorderColor,
-                      boxShadow: softShadow,
-                    }}
-                    className="flex items-center justify-between gap-2 rounded-2xl border border-t-[3px] p-3 transition-shadow"
-                  >
+
+              {!curve ? (
+                <div
+                  className="mt-5 rounded-[4px] border border-dashed border-line-strong bg-surface-subtle/50 p-6 text-center"
+                  style={{ boxShadow: softShadow }}
+                >
+                  <p className="text-sm font-semibold text-ink">
+                    This unit hasn&apos;t been studied yet (0% retention).
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Mark it studied below to start plotting its live Ebbinghaus decay curve.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* 4 Decorated Rectangular KPI Boxes */}
+                  <div className="relative mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {/* 1. Live Retention */}
+                    <motion.div
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                      transition={{ delay: prefersReducedMotion ? 0 : 0.03, duration: 0.22 }}
+                      style={{
+                        backgroundColor: cardSurface,
+                        borderColor: `${tierBorderColor}44`,
+                        borderTopColor: tierBorderColor,
+                        boxShadow: softShadow,
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-[4px] border border-t-[3px] p-3 transition-shadow"
+                    >
                     <div className="min-w-0">
                       <span className="text-[11px] font-semibold text-ink-muted">
                         Live Retention
@@ -427,7 +434,7 @@ export function UnitCurveModal({
                       borderTopColor: tierBorderColor,
                       boxShadow: softShadow,
                     }}
-                    className="rounded-2xl border border-t-[3px] p-3"
+                    className="rounded-[4px] border border-t-[3px] p-3"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-semibold text-ink-muted">
@@ -469,7 +476,7 @@ export function UnitCurveModal({
                       borderTopColor: accent,
                       boxShadow: softShadow,
                     }}
-                    className="rounded-2xl border border-t-[3px] p-3"
+                    className="rounded-[4px] border border-t-[3px] p-3"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-semibold text-ink-muted">
@@ -481,19 +488,14 @@ export function UnitCurveModal({
                       <p className="font-numeric text-xl font-bold leading-none text-ink tabular-nums">
                         {curve.stabilityDays.toFixed(1)}d
                       </p>
-                      {curve.hasPyqBonus && (
-                        <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-300">
-                          +20% PYQ
-                        </span>
-                      )}
                     </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-track">
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-[2px] bg-track">
                       <motion.div
                         initial={prefersReducedMotion ? false : { scaleX: 0 }}
                         animate={{ scaleX: stabilityPercent / 100 }}
                         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                         style={{ transformOrigin: 'left center', backgroundColor: accent }}
-                        className="h-full w-full rounded-full"
+                        className="h-full w-full"
                       />
                     </div>
                   </motion.div>
@@ -510,7 +512,7 @@ export function UnitCurveModal({
                       borderTopColor: metrics.overdueMs > 0 ? '#EF4444' : accent,
                       boxShadow: softShadow,
                     }}
-                    className="rounded-2xl border border-t-[3px] p-3"
+                    className="rounded-[4px] border border-t-[3px] p-3"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-semibold text-ink-muted">
@@ -544,7 +546,7 @@ export function UnitCurveModal({
                     borderColor: innerLine,
                     boxShadow: softShadow,
                   }}
-                  className="relative mt-4 overflow-hidden rounded-2xl border p-3 sm:p-4"
+                  className="relative mt-3 overflow-hidden rounded-[4px] border p-2.5 sm:p-3.5"
                 >
                   {/* Chart Header Legend Strip */}
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-[11px]">
@@ -829,7 +831,7 @@ export function UnitCurveModal({
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.12 }}
                       style={{ backgroundColor: 'var(--surface-solid)', borderColor: `${accent}55` }}
-                      className="pointer-events-none absolute right-4 top-12 rounded-xl border px-3 py-1.5 text-xs tabular-nums shadow-lg"
+                      className="pointer-events-none absolute right-4 top-12 rounded-[4px] border px-3 py-1.5 text-xs tabular-nums shadow-lg"
                     >
                       <span className="font-bold text-ink">
                         {formatRetentionPercent(hoverSample.retention, true)}
@@ -849,17 +851,23 @@ export function UnitCurveModal({
                     borderColor: innerLine,
                     boxShadow: softShadow,
                   }}
-                  className="mt-3 overflow-hidden rounded-2xl border"
+                  className="mt-3 overflow-hidden rounded-[4px] border"
                 >
                   <button
                     type="button"
-                    onClick={() => setHistoryOpen((prev) => !prev)}
+                    onClick={() => {
+                      setConfirmDeleteIdx(null)
+                      setHistoryOpen((prev) => !prev)
+                    }}
                     aria-expanded={historyOpen}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle/70"
+                    className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle/70"
                   >
                     <span className="inline-flex items-center gap-2">
                       <History className="size-3.5" style={{ color: accent }} aria-hidden="true" />
                       <span>Revision history ({curve.events.length})</span>
+                      <span className="hidden text-[11px] font-normal text-ink-muted sm:inline">
+                        · edit time or delete
+                      </span>
                     </span>
                     <motion.span
                       animate={{ rotate: historyOpen ? 180 : 0 }}
@@ -881,50 +889,100 @@ export function UnitCurveModal({
                         className="overflow-hidden border-t border-line"
                       >
                         <ul className="subtle-scroll max-h-[168px] divide-y divide-line overflow-y-auto px-3.5 py-1">
-                          {curve.events.map((ev, idx) => (
-                            <motion.li
-                              key={`${ev.stage}-${ev.timestamp}-${idx}`}
-                              initial={prefersReducedMotion ? false : { opacity: 0, x: -6 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ duration: 0.16, delay: Math.min(0.18, idx * 0.025) }}
-                              className="flex min-h-[42px] items-center justify-between gap-2 py-1 text-xs tabular-nums"
-                            >
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span
-                                  className="inline-flex min-w-[56px] justify-center rounded-lg border px-1.5 py-0.5 text-[11px] font-bold"
-                                  style={{
-                                    backgroundColor: `${accent}20`,
-                                    borderColor: `${accent}44`,
-                                    color: accent,
-                                  }}
+                          <AnimatePresence initial={false}>
+                            {curve.events.map((ev, idx) => {
+                              const confirming = confirmDeleteIdx === idx
+                              return (
+                                <motion.li
+                                  key={`${ev.stage}-${ev.timestamp}-${idx}`}
+                                  layout="position"
+                                  initial={prefersReducedMotion ? false : { opacity: 0, x: -6 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 14 }}
+                                  transition={{ duration: 0.16 }}
+                                  className="flex min-h-[42px] flex-wrap items-center justify-between gap-2 py-1 text-xs tabular-nums"
                                 >
-                                  {ev.stage === 'studied' ? 'Studied' : ev.stage.toUpperCase()}
-                                </span>
-                                <span className="truncate font-medium text-ink">
-                                  {formatDateTimeCompact(ev.timestamp)}
-                                </span>
-                              </div>
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <span
+                                      className="inline-flex min-w-[56px] justify-center rounded-[3px] border px-1.5 py-0.5 text-[11px] font-bold"
+                                      style={{
+                                        backgroundColor: `${accent}20`,
+                                        borderColor: `${accent}44`,
+                                        color: accent,
+                                      }}
+                                    >
+                                      {ev.stage === 'studied' ? 'Studied' : ev.stage.toUpperCase()}
+                                    </span>
+                                    <span className="truncate font-medium text-ink">
+                                      {formatDateTimeCompact(ev.timestamp)}
+                                    </span>
+                                  </div>
 
-                              {onUpdateEventTimestamp && (
-                                <motion.button
-                                  type="button"
-                                  whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
-                                  onClick={(e) =>
-                                    setEditingEvent({
-                                      index: idx,
-                                      timestamp: ev.timestamp,
-                                      stage: ev.stage,
-                                      anchor: e.currentTarget,
-                                    })
-                                  }
-                                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-line-strong/60 bg-surface px-2 text-[11px] font-semibold text-ink-muted hover:border-line-strong hover:text-ink"
-                                >
-                                  <Clock className="size-3" aria-hidden="true" />
-                                  Edit time
-                                </motion.button>
-                              )}
-                            </motion.li>
-                          ))}
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    {confirming && onDeleteEvent ? (
+                                      <>
+                                        <motion.button
+                                          type="button"
+                                          whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                                          onClick={() => {
+                                            setConfirmDeleteIdx(null)
+                                            setEditingEvent(null)
+                                            onDeleteEvent(idx)
+                                          }}
+                                          aria-label={`Confirm delete ${ev.stage} revision`}
+                                          className="inline-flex min-h-[30px] items-center rounded-[3px] bg-[#C81E35] px-2.5 text-[11px] font-bold text-white hover:opacity-90"
+                                        >
+                                          Remove
+                                        </motion.button>
+                                        <motion.button
+                                          type="button"
+                                          whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                                          onClick={() => setConfirmDeleteIdx(null)}
+                                          className="inline-flex min-h-[30px] items-center rounded-[3px] border border-line-strong/60 bg-surface px-2 text-[11px] font-semibold text-ink-muted hover:text-ink"
+                                        >
+                                          Cancel
+                                        </motion.button>
+                                      </>
+                                    ) : (
+                                      <>
+                                        {onUpdateEventTimestamp && (
+                                          <motion.button
+                                            type="button"
+                                            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                                            onClick={(e) =>
+                                              setEditingEvent({
+                                                index: idx,
+                                                timestamp: ev.timestamp,
+                                                stage: ev.stage,
+                                                anchor: e.currentTarget,
+                                              })
+                                            }
+                                            className="inline-flex min-h-[30px] items-center gap-1 rounded-[3px] border border-line-strong/60 bg-surface px-2 text-[11px] font-semibold text-ink-muted hover:border-line-strong hover:text-ink"
+                                          >
+                                            <Clock className="size-3" aria-hidden="true" />
+                                            Edit time
+                                          </motion.button>
+                                        )}
+                                        {onDeleteEvent && (
+                                          <motion.button
+                                            type="button"
+                                            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                                            onClick={() => setConfirmDeleteIdx(idx)}
+                                            aria-label={`Delete ${ev.stage} revision from ${formatDateTimeCompact(ev.timestamp)}`}
+                                            title="Delete revision"
+                                            className="inline-flex min-h-[30px] items-center gap-1 rounded-[3px] border border-line-strong/60 bg-surface px-2 text-[11px] font-semibold text-ink-muted transition-colors hover:border-rose-500/60 hover:bg-rose-500/10 hover:text-[var(--exam-urgent)]"
+                                          >
+                                            <Trash2 className="size-3" aria-hidden="true" />
+                                            <span className="hidden sm:inline">Delete</span>
+                                          </motion.button>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                </motion.li>
+                              )
+                            })}
+                          </AnimatePresence>
                         </ul>
                       </motion.div>
                     )}
@@ -933,13 +991,8 @@ export function UnitCurveModal({
               </>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-muted">
-                <span>Formula</span>
-                <code className="font-mono font-semibold text-ink">R(t) = 100 · exp(−t / S)</code>
-              </span>
-
-              <div className="inline-flex items-stretch overflow-hidden rounded-xl shadow-md">
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3">
+              <div className="inline-flex items-stretch overflow-hidden rounded-[4px] shadow-md">
                 <motion.button
                   ref={btnRef}
                   type="button"
@@ -984,6 +1037,7 @@ export function UnitCurveModal({
                   </motion.span>
                 </motion.button>
               </div>
+            </div>
             </div>
 
             <RevisionDateTimePopover
