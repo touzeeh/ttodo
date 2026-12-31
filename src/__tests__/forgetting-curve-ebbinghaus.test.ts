@@ -5,9 +5,11 @@ import {
   buildEbbinghausCurveData,
   computeEbbinghausRetention,
   formatDateTimeCompact,
+  formatRelativeSpan,
   formatRetentionPercent,
   getLiveAlertQueue,
   getNextRevisionDisplay,
+  getNextRevisionStageForAction,
   getReadinessForecast,
   getStabilityDays,
   getStudyHeatmapData,
@@ -281,5 +283,60 @@ describe('Ebbinghaus forgetting curve engine', () => {
     expect(unit.studied).toBe(true)
     expect(unit.r2).toBe(true)
     expect(unit.revisionLog).toHaveLength(3)
+  })
+
+  it('keeps relative spans, next-action stage preview, stale-clock curve clamping, and untick lastTouched exact', async () => {
+    // 1. Exact relative spans (no "0d 23h" or "0h ago" rounding glitches)
+    expect(formatRelativeSpan(15_000)).toBe('< 1m')
+    expect(formatRelativeSpan(4 * 60_000)).toBe('4m')
+    expect(formatRelativeSpan(18 * 3_600_000 + 23 * 60_000)).toBe('18h 23m')
+    expect(formatRelativeSpan(23 * 3_600_000 + 40 * 60_000)).toBe('23h 40m')
+    expect(formatRelativeSpan(2 * MS_PER_DAY + 3 * 3_600_000)).toBe('2d 3h')
+
+    // 2. Popover preview stage matches the stage markUnitRevisedNow actually saves next
+    expect(getNextRevisionStageForAction(makeUnit({}))).toBe('studied')
+    expect(getNextRevisionStageForAction(makeUnit({ studied: true }))).toBe('r1')
+    expect(getNextRevisionStageForAction(makeUnit({ studied: true, r1: true }))).toBe('r2')
+    expect(getNextRevisionStageForAction(makeUnit({ studied: true, r1: true, r2: true, r3: true, r4: true, r5: true }))).toBe('r5')
+
+    const seed = createInitialSeedData('light')
+    const queue = getLiveAlertQueue(seed.subjects, seed.firstExamDate, Date.now(), '2026-12-31')
+    const bcemU1 = queue.items.find((i) => i.subjectId === 'bcem' && i.unitId === 'bcem-u1')
+    expect(bcemU1?.nextStage).toBe('r1')
+
+    // 3. Stale nowMs older than last revision still clamps curve nowMs >= last event
+    const eventMs = Date.UTC(2026, 11, 31, 8, 10, 45)
+    const staleNowMs = Date.UTC(2026, 11, 31, 8, 10, 0)
+    const freshUnit = makeUnit({
+      studied: true,
+      lastTouched: '2026-12-31',
+      revisionLog: [{ stage: 'studied', timestamp: eventMs }],
+    })
+    const curve = buildEbbinghausCurveData(freshUnit, staleNowMs)!
+    expect(curve.nowMs).toBe(eventMs)
+    expect(curve.nowRetention).toBe(100)
+
+    // 4. toggleTick checking R1 uses exact Date.now(), unticking R1 reverts lastTouched to Studied date, Undo restores exact R1
+    const { useTrackerStore } = await import('../store/useTrackerStore')
+    useTrackerStore.getState().replaceAllData(createInitialSeedData('light'))
+    const before = Date.now()
+    useTrackerStore.getState().toggleTick('data-structures', 'data-structures-u1', 'r1')
+    const after = Date.now()
+    let dsU1 = useTrackerStore.getState().subjects[0].units[0]
+    const r1Entry = dsU1.revisionLog!.find((e) => e.stage === 'r1')!
+    expect(r1Entry.timestamp).toBeGreaterThanOrEqual(before)
+    expect(r1Entry.timestamp).toBeLessThanOrEqual(after)
+
+    // Untick R1 -> lastTouched MUST revert cleanly back to seeded 2026-12-15!
+    useTrackerStore.getState().toggleTick('data-structures', 'data-structures-u1', 'r1')
+    dsU1 = useTrackerStore.getState().subjects[0].units[0]
+    expect(dsU1.r1).toBe(false)
+    expect(dsU1.lastTouched).toBe('2026-12-15')
+
+    // Undo restores exact R1 timestamp and today's lastTouched
+    useTrackerStore.getState().applyUndo()
+    dsU1 = useTrackerStore.getState().subjects[0].units[0]
+    expect(dsU1.r1).toBe(true)
+    expect(dsU1.revisionLog!.find((e) => e.stage === 'r1')!.timestamp).toBe(r1Entry.timestamp)
   })
 })

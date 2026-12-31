@@ -527,7 +527,7 @@ export function HomeView({
                 open={pickerAnchor !== null}
                 anchorEl={pickerAnchor}
                 title={`${topItem.subjectName} · ${topItem.unitName}`}
-                stageForPreview={topItem.metrics.highestStage ?? 'studied'}
+                stageForPreview={topItem.nextStage}
                 hasPyqs={topItem.metrics.hasPyqBonus}
                 accent={topAccent}
                 theme={theme}

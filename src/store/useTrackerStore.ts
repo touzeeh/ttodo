@@ -347,7 +347,7 @@ function resolveRevisionTimestamp(timestampMs?: number): {
       isCustom: Math.abs(now - safeMs) > 60_000,
     }
   }
-  return { safeMs: now, dateIso: getTodayLocal(), isCustom: false }
+  return { safeMs: now, dateIso: toIsoFromMs(now), isCustom: false }
 }
 
 function createId(prefix: string): string {
@@ -454,7 +454,6 @@ export const useTrackerStore = create<TrackerState>()(
         const unit = subject.units.find((u) => u.id === unitId)
         if (!unit) return
 
-        const today = getTodayLocal()
         const currentlyChecked = unit[column]
 
         if (!currentlyChecked) {
@@ -464,6 +463,7 @@ export const useTrackerStore = create<TrackerState>()(
             column !== 'pyqs' && isRingComplete(subject, column)
 
           const nowMs = Date.now()
+          const today = toIsoFromMs(nowMs)
           const nextSubjects = state.subjects.map((s) => {
             if (s.id !== subjectId) return s
             return {
@@ -479,11 +479,15 @@ export const useTrackerStore = create<TrackerState>()(
                   }
                 }
                 const prevLog = getNormalizedRevisionLog(u)
+                const nextLog = [
+                  ...prevLog,
+                  { stage: column, timestamp: nowMs },
+                ].sort((a, b) => a.timestamp - b.timestamp)
                 return {
                   ...u,
                   [column]: true,
-                  lastTouched: today,
-                  revisionLog: [...prevLog, { stage: column, timestamp: nowMs }],
+                  lastTouched: toIsoFromMs(nextLog[nextLog.length - 1].timestamp),
+                  revisionLog: nextLog,
                 }
               }),
             }
@@ -549,6 +553,21 @@ export const useTrackerStore = create<TrackerState>()(
               if (!unitHasAnyTick(updated)) {
                 updated.lastTouched = null
                 updated.revisionLog = []
+              } else {
+                const remainingLog = Array.isArray(updated.revisionLog)
+                  ? [...updated.revisionLog].sort((a, b) => a.timestamp - b.timestamp)
+                  : []
+                updated.revisionLog = remainingLog
+                const latestLogMs =
+                  remainingLog.length > 0
+                    ? remainingLog[remainingLog.length - 1].timestamp
+                    : 0
+                const pyqMs =
+                  updated.pyqs && updated.pyqsTimestamp ? updated.pyqsTimestamp : 0
+                const maxMs = Math.max(latestLogMs, pyqMs)
+                if (maxMs > 0) {
+                  updated.lastTouched = toIsoFromMs(maxMs)
+                }
               }
               return updated
             }),
@@ -1075,16 +1094,21 @@ export const useTrackerStore = create<TrackerState>()(
               units: s.units.map((u) => {
                 if (u.id !== payload.unitId) return u
                 const updated: UnitRecord = { ...u, ...payload.restoredColumns }
-                // Restore the pre-untick date only if it is valid and wasn't overridden by a newer touch
-                if (
-                  payload.previousLastTouched &&
-                  (!updated.lastTouched ||
-                    payload.previousLastTouched >= updated.lastTouched)
-                ) {
-                  updated.lastTouched = payload.previousLastTouched
-                }
                 if (payload.previousRevisionLog !== undefined) {
-                  updated.revisionLog = payload.previousRevisionLog
+                  const sorted = [...payload.previousRevisionLog].sort(
+                    (a, b) => a.timestamp - b.timestamp,
+                  )
+                  updated.revisionLog = sorted
+                  if (sorted.length > 0) {
+                    const latestMs = sorted[sorted.length - 1].timestamp
+                    const pyqMs =
+                      payload.previousPyqsTimestamp && payload.restoredColumns.pyqs
+                        ? payload.previousPyqsTimestamp
+                        : 0
+                    updated.lastTouched = toIsoFromMs(Math.max(latestMs, pyqMs))
+                  }
+                } else if (payload.previousLastTouched) {
+                  updated.lastTouched = payload.previousLastTouched
                 }
                 if (payload.previousPyqsTimestamp !== undefined) {
                   updated.pyqsTimestamp = payload.previousPyqsTimestamp

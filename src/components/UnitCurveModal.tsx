@@ -7,9 +7,12 @@ import { TICK_COLUMN_LABELS, TICK_COLUMNS, type UnitRecord } from '../types/trac
 import {
   buildEbbinghausCurveData,
   formatDateTimeCompact,
+  formatRelativeSpan,
   formatRetentionPercent,
   getNextRevisionDisplay,
+  getNextRevisionStageForAction,
   getUnitRetentionMetrics,
+  MS_PER_DAY,
   RETENTION_CRITICAL_THRESHOLD,
   type CurvePoint,
 } from '../utils/forgettingCurve'
@@ -275,9 +278,9 @@ export function UnitCurveModal({
                       {retentionText}
                     </p>
                     <span className="mt-1.5 block text-[11px] text-ink-muted tabular-nums">
-                      {metrics.elapsedDays < 1
-                        ? `${Math.max(0, Math.round(metrics.elapsedDays * 24))}h ago`
-                        : `${Math.floor(metrics.elapsedDays)}d ago`}
+                      {metrics.elapsedDays * MS_PER_DAY < 60_000
+                        ? 'Just now'
+                        : `${formatRelativeSpan(metrics.elapsedDays * MS_PER_DAY)} ago`}
                     </span>
                   </div>
 
@@ -597,7 +600,10 @@ export function UnitCurveModal({
                                     <span className="min-w-[48px] font-semibold text-ink">
                                       {ev.stage === 'studied' ? 'Studied' : ev.stage.toUpperCase()}
                                     </span>
-                                    <span className="truncate text-ink-muted">
+                                    <span
+                                      className="truncate text-ink-muted"
+                                      title={new Date(ev.timestamp).toLocaleString('en-IN')}
+                                    >
                                       {formatDateTimeCompact(ev.timestamp)}
                                     </span>
                                   </div>
@@ -725,7 +731,7 @@ export function UnitCurveModal({
               open={pickerOpen}
               anchorEl={pickerAnchor}
               title={`${subjectName} · ${unit.name}`}
-              stageForPreview={metrics.highestStage ?? 'studied'}
+              stageForPreview={getNextRevisionStageForAction(unit)}
               hasPyqs={unit.pyqs}
               accent={accent}
               theme={theme}

@@ -135,7 +135,7 @@ function QueueRow({
           open={pickerOpen}
           anchorEl={pickerAnchor}
           title={`${item.subjectName} · ${item.unitName}`}
-          stageForPreview={item.metrics.highestStage ?? 'studied'}
+          stageForPreview={item.nextStage}
           hasPyqs={item.metrics.hasPyqBonus}
           accent={accent}
           theme={theme}

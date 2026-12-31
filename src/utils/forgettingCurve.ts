@@ -71,6 +71,20 @@ export function getHighestRevisionStage(unit: UnitRecord): RevisionStage | null 
 }
 
 /**
+ * Returns the exact stage that `markUnitRevisedNow` / "Revise Done" will record next.
+ * Matches `getNextStepColumn` + `getUnitRevisionSchedule` cleanly for popover previews.
+ */
+export function getNextRevisionStageForAction(unit: UnitRecord): RevisionStage {
+  if (!unit.studied) return 'studied'
+  if (!unit.r1) return 'r1'
+  if (!unit.r2) return 'r2'
+  if (!unit.r3) return 'r3'
+  if (!unit.r4) return 'r4'
+  if (!unit.r5) return 'r5'
+  return 'r5'
+}
+
+/**
  * Pure Ebbinghaus exponential retention formula: R(t) = 100 * exp(-t / S).
  * Always clamped to [0, 100] and safe against NaN / negative elapsed time.
  */
@@ -135,13 +149,16 @@ export function formatRetentionPercent(percent: number, isStudied: boolean): str
 
 export function formatRelativeSpan(ms: number): string {
   const abs = Math.abs(ms)
-  const totalMinutes = Math.round(abs / 60_000)
-  if (totalMinutes < 60) {
-    return `${Math.max(1, totalMinutes)}m`
+  if (!Number.isFinite(abs) || abs < 60_000) {
+    return '< 1m'
   }
-  const totalHours = Math.round(abs / 3_600_000)
-  if (totalHours < 24) {
-    return `${totalHours}h`
+  if (abs < 3_600_000) {
+    return `${Math.floor(abs / 60_000)}m`
+  }
+  if (abs < MS_PER_DAY) {
+    const hours = Math.floor(abs / 3_600_000)
+    const mins = Math.floor((abs % 3_600_000) / 60_000)
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`
   }
   const days = Math.floor(abs / MS_PER_DAY)
   const remHours = Math.floor((abs - days * MS_PER_DAY) / 3_600_000)
@@ -331,6 +348,7 @@ export interface LiveAlertItem {
   semester: 2 | 3
   unitId: string
   unitName: string
+  nextStage: RevisionStage
   metrics: UnitRetentionMetrics
   daysUntilExam: number
   urgencyScore: number
@@ -374,6 +392,7 @@ export function getLiveAlertQueue(
         semester: subject.semester,
         unitId: unit.id,
         unitName: unit.name,
+        nextStage: getNextRevisionStageForAction(unit),
         metrics,
         daysUntilExam,
         urgencyScore,
@@ -420,12 +439,15 @@ export function buildEbbinghausCurveData(
   const events = getNormalizedRevisionLog(unit)
   if (events.length === 0) return null
 
-  const metrics = getUnitRetentionMetrics(unit, nowMs)
+  const lastEv = events[events.length - 1]
+  // Never plot "You are here" left of the most recent revision event if caller passed a slightly stale clock.
+  const effectiveNowMs = Math.max(nowMs, lastEv.timestamp)
+  const metrics = getUnitRetentionMetrics(unit, effectiveNowMs)
   const historyPoints: CurvePoint[] = []
 
   for (let i = 0; i < events.length; i += 1) {
     const ev = events[i]
-    const nextMs = i < events.length - 1 ? Math.max(ev.timestamp, events[i + 1].timestamp) : Math.max(ev.timestamp, nowMs)
+    const nextMs = i < events.length - 1 ? Math.max(ev.timestamp, events[i + 1].timestamp) : effectiveNowMs
     const S = getStabilityDays(ev.stage, i === events.length - 1 ? unit.pyqs : false)
     const spanMs = Math.max(0, nextMs - ev.timestamp)
     const steps = Math.max(8, Math.min(28, Math.ceil((spanMs / MS_PER_DAY) * 3)))
@@ -446,7 +468,6 @@ export function buildEbbinghausCurveData(
     }
   }
 
-  const lastEv = events[events.length - 1]
   const currentS = getStabilityDays(metrics.highestStage ?? lastEv.stage, unit.pyqs)
   const minMs = events[0].timestamp
   const forecastHorizonDays = Math.max(
@@ -454,15 +475,15 @@ export function buildEbbinghausCurveData(
     Math.min(45, Math.ceil(currentS * 1.15)),
   )
   const targetEnd = Math.max(
-    nowMs + forecastHorizonDays * MS_PER_DAY,
-    metrics.projected60Ms ? metrics.projected60Ms + 2 * MS_PER_DAY : nowMs + 6 * MS_PER_DAY,
+    effectiveNowMs + forecastHorizonDays * MS_PER_DAY,
+    metrics.projected60Ms ? metrics.projected60Ms + 2 * MS_PER_DAY : effectiveNowMs + 6 * MS_PER_DAY,
   )
 
   const forecastPoints: CurvePoint[] = []
-  const fSpan = Math.max(0, targetEnd - nowMs)
+  const fSpan = Math.max(0, targetEnd - effectiveNowMs)
   const fSteps = 32
   for (let i = 0; i <= fSteps; i += 1) {
-    const tMs = nowMs + (fSpan * i) / fSteps
+    const tMs = effectiveNowMs + (fSpan * i) / fSteps
     const elapsedDays = Math.max(0, (tMs - lastEv.timestamp) / MS_PER_DAY)
     forecastPoints.push({
       tMs,
@@ -473,7 +494,7 @@ export function buildEbbinghausCurveData(
   return {
     historyPoints,
     forecastPoints,
-    nowMs,
+    nowMs: effectiveNowMs,
     nowRetention: metrics.retentionPercent,
     projected60Ms: metrics.projected60Ms,
     minMs,

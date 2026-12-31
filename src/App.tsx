@@ -86,12 +86,18 @@ function useLiveClock(): { today: string; nowMs: number } {
     }
     scheduleMidnight()
 
-    const interval = window.setInterval(sync, 60_000)
+    const interval = window.setInterval(sync, 15_000)
+    const unsubStore = useTrackerStore.subscribe((next, prev) => {
+      if (next.lastSavedAt !== prev.lastSavedAt) {
+        sync()
+      }
+    })
     document.addEventListener('visibilitychange', sync)
     window.addEventListener('focus', sync)
     return () => {
       window.clearTimeout(midnightTimer)
       window.clearInterval(interval)
+      unsubStore()
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('focus', sync)
     }

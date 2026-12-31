@@ -157,7 +157,11 @@ export function formatTimeShort(isoTimestamp: string | null): string | null {
   if (!isoTimestamp) return null
   const date = new Date(isoTimestamp)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
 }
 
 export function getBackupStatus(

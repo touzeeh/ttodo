@@ -100,6 +100,20 @@ export function RevisionDateTimePopover({
     return () => window.clearTimeout(id)
   }, [open, initialTimestampMs])
 
+  // Keep live "Now" display and reference clock accurate while popover remains open
+  useEffect(() => {
+    if (!open) return
+    const timer = window.setInterval(() => {
+      const now = Date.now()
+      setBaseMs(now)
+      if (activePreset === 'now') {
+        setDateStr(toDateInputValue(now))
+        setTimeStr(toTimeInputValue(now))
+      }
+    }, 10_000)
+    return () => window.clearInterval(timer)
+  }, [open, activePreset])
+
   useLayoutEffect(() => {
     if (!open || !anchorEl) return
     const position = () => {
@@ -185,10 +199,29 @@ export function RevisionDateTimePopover({
   }
 
   const handleSave = () => {
-    if (!valid || parsedMs === null) return
+    const now = Date.now()
+    let targetMs: number | null = parsedMs
+    if (activePreset === 'now') {
+      targetMs = now
+    } else if (activePreset === '1h') {
+      targetMs = now - 3_600_000
+    } else if (activePreset === 'yday') {
+      targetMs = now - MS_PER_DAY
+    } else if (activePreset === '2d') {
+      targetMs = now - 2 * MS_PER_DAY
+    } else if (
+      initialTimestampMs &&
+      parsedMs !== null &&
+      dateStr === toDateInputValue(initialTimestampMs) &&
+      timeStr === toTimeInputValue(initialTimestampMs)
+    ) {
+      // Preserve original seconds when editing without changing hour/minute
+      targetMs = initialTimestampMs
+    }
+    if (targetMs === null || targetMs > now + 60_000) return
     burstConfettiFromElement(submitRef.current, accent)
     playCelebrateChord()
-    onConfirm(parsedMs)
+    onConfirm(Math.min(now, targetMs))
     onClose()
   }
 
