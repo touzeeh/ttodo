@@ -45,7 +45,7 @@ const VISIBLE_TICK_COLUMNS: readonly TickColumn[] = TICK_COLUMNS.filter(
   (col) => col !== 'pyqs',
 )
 
-function getTickColor(col: TickColumn, subjectAccent: string, theme: 'light' | 'dark'): {
+function getTickColor(col: TickColumn, subjectAccent: string): {
   bg: string
   checkColor: string
   border: string
@@ -53,7 +53,7 @@ function getTickColor(col: TickColumn, subjectAccent: string, theme: 'light' | '
   if (col === 'studied' || col === 'pyqs') {
     return {
       bg: subjectAccent,
-      checkColor: theme === 'dark' ? '#0B1120' : '#FFFFFF',
+      checkColor: '#FFFFFF',
       border: subjectAccent,
     }
   }
@@ -70,7 +70,7 @@ function TickCell({
   unit,
   column,
   subjectAccent,
-  theme,
+  theme: _theme,
   onToggle,
   onLockedAttempt,
   compactLabel,
@@ -84,11 +84,12 @@ function TickCell({
   compactLabel?: string
 }) {
   const prefersReducedMotion = useReducedMotion()
+  void _theme
   const checked = unit[column]
   const unlocked = isCellUnlocked(unit, column)
   const reqLabel = getUnlockRequirementLabel(column)
   const colLabel = TICK_COLUMN_LABELS[column]
-  const { bg, checkColor, border } = getTickColor(column, subjectAccent, theme)
+  const { bg, checkColor, border } = getTickColor(column, subjectAccent)
   const locked = !checked && !unlocked
 
   // Track padlock unlock transition & ripple pulse
@@ -314,7 +315,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
-  const theme = useTrackerStore((s) => s.theme)
+  const theme = 'light' as const
   const toggleTick = useTrackerStore((s) => s.toggleTick)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
   const updateRevisionEventTimestamp = useTrackerStore((s) => s.updateRevisionEventTimestamp)
@@ -448,8 +449,13 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             ? { duration: 0 }
             : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
         }
-        className="mt-2 rounded-2xl border border-line bg-surface p-5 shadow-[var(--glass-shadow)] sm:p-6"
+        className="glass-surface relative mt-2 overflow-hidden rounded-2xl p-5 sm:p-6"
       >
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[3px]"
+          style={{ backgroundColor: accent }}
+        />
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="group flex min-w-0 items-start gap-4">
             <motion.div
@@ -611,7 +617,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
       <section className="mt-5" aria-label={`${subject.name} units`}>
         {subject.units.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter units">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-subtle p-0.5" role="group" aria-label="Filter units">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -627,13 +633,25 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     type="button"
                     onClick={() => setUnitFilter(f.id)}
                     className={cn(
-                      'btn-press min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors',
+                      'relative min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors',
                       active
-                        ? 'bg-ink text-[var(--ink-inverse)]'
-                        : 'text-ink-muted hover:bg-surface-subtle hover:text-ink',
+                        ? 'text-white'
+                        : 'text-ink-muted hover:text-ink',
                     )}
                   >
-                    {f.label}
+                    {active && (
+                      <motion.span
+                        layoutId="subject-filter-pill"
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 460, damping: 34 }
+                        }
+                        className="absolute inset-0 rounded-lg bg-ink shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{f.label}</span>
                   </button>
                 )
               })}

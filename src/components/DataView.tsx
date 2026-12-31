@@ -84,7 +84,6 @@ export function DataView({
   const prefersReducedMotion = useReducedMotion()
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
   const subjects = useTrackerStore((s) => s.subjects)
-  const theme = useTrackerStore((s) => s.theme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const lastBackupAt = useTrackerStore((s) => s.lastBackupAt)
   const saveError = useTrackerStore((s) => s.saveError)
@@ -142,7 +141,7 @@ export function DataView({
     const payload = createBackupPayload({
       firstExamDate,
       subjects,
-      theme,
+      theme: 'light',
       lastSavedAt,
       lastBackupAt: exportedIso,
     })
@@ -206,7 +205,8 @@ export function DataView({
       transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="mx-auto max-w-[920px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
     >
-      <div className="glass-surface rounded-2xl p-5 sm:p-8">
+      <div className="glass-surface relative overflow-hidden rounded-2xl p-5 sm:p-8">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-ink" />
         <header className="border-b border-line pb-6">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             Data &amp; Timetable

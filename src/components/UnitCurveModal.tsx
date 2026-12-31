@@ -69,7 +69,7 @@ export function UnitCurveModal({
   open,
   subjectName,
   accent,
-  theme,
+  theme: _theme,
   unit,
   nowMs,
   onClose,
@@ -79,6 +79,7 @@ export function UnitCurveModal({
   onUpdateNotes,
 }: UnitCurveModalProps) {
   const prefersReducedMotion = useReducedMotion()
+  void _theme
   const gradId = useId()
   const [hoverMs, setHoverMs] = useState<number | null>(null)
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null)
@@ -211,7 +212,8 @@ export function UnitCurveModal({
                 ? { duration: 0 }
                 : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
             }
-            className="subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-line-strong bg-[var(--surface-solid)] p-5 shadow-2xl sm:p-6"
+            style={{ borderTopColor: accent }}
+            className="subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-t-[3px] border-line-strong bg-white p-5 shadow-2xl sm:p-6"
           >
             {/* Calm Header */}
             <div className="flex items-start justify-between gap-4">
@@ -394,7 +396,7 @@ export function UnitCurveModal({
                                 x2={PAD_L + PLOT_W}
                                 y1={y}
                                 y2={y}
-                                stroke={isDanger ? '#DC2626' : theme === 'dark' ? 'rgba(242,244,248,0.08)' : 'rgba(20,23,31,0.07)'}
+                                stroke={isDanger ? '#DC2626' : 'rgba(17,19,24,0.07)'}
                                 strokeWidth={isDanger ? 1.2 : 1}
                                 strokeDasharray={isDanger ? '5 4' : undefined}
                               />
@@ -403,7 +405,7 @@ export function UnitCurveModal({
                                 y={y + 4}
                                 textAnchor="end"
                                 fontSize="10"
-                                fill={isDanger ? '#DC2626' : theme === 'dark' ? '#848DA1' : '#667085'}
+                                fill={isDanger ? '#DC2626' : '#5E6778'}
                                 className="tabular-nums"
                               >
                                 {v}%
@@ -461,7 +463,7 @@ export function UnitCurveModal({
                           x2={nowX}
                           y1={PAD_T}
                           y2={baselineY}
-                          stroke={theme === 'dark' ? 'rgba(242,244,248,0.2)' : 'rgba(20,23,31,0.18)'}
+                          stroke="rgba(17,19,24,0.18)"
                           strokeWidth="1"
                         />
                         {!prefersReducedMotion && (
@@ -483,7 +485,7 @@ export function UnitCurveModal({
                           cy={nowY}
                           r="4.5"
                           fill={accent}
-                          stroke={theme === 'dark' ? '#161922' : '#FFFFFF'}
+                          stroke="#FFFFFF"
                           strokeWidth="2"
                         />
                         <text
@@ -491,7 +493,7 @@ export function UnitCurveModal({
                           y={PAD_T - 8}
                           fontSize="10"
                           fontWeight="600"
-                          fill={theme === 'dark' ? '#F2F4F8' : '#14171F'}
+                          fill="#111318"
                         >
                           You are here ({retentionText})
                         </text>
@@ -503,7 +505,7 @@ export function UnitCurveModal({
                               x2={toX(hoverSample.tMs)}
                               y1={PAD_T}
                               y2={baselineY}
-                              stroke={theme === 'dark' ? 'rgba(242,244,248,0.35)' : 'rgba(20,23,31,0.3)'}
+                              stroke="rgba(17,19,24,0.3)"
                               strokeWidth="1"
                             />
                             <circle
@@ -517,7 +519,7 @@ export function UnitCurveModal({
                           </g>
                         )}
 
-                        <text x={PAD_L} y={SVG_H - 8} fontSize="10" fill={theme === 'dark' ? '#848DA1' : '#667085'}>
+                        <text x={PAD_L} y={SVG_H - 8} fontSize="10" fill="#5E6778">
                           {formatDateTimeCompact(curve.minMs).split(',')[0]}
                         </text>
                         <text
@@ -525,7 +527,7 @@ export function UnitCurveModal({
                           y={SVG_H - 8}
                           textAnchor="end"
                           fontSize="10"
-                          fill={theme === 'dark' ? '#848DA1' : '#667085'}
+                          fill="#5E6778"
                         >
                           {formatDateTimeCompact(curve.maxMs).split(',')[0]}
                         </text>
@@ -734,7 +736,7 @@ export function UnitCurveModal({
               stageForPreview={getNextRevisionStageForAction(unit)}
               hasPyqs={unit.pyqs}
               accent={accent}
-              theme={theme}
+              theme="light"
               onClose={() => setPickerAnchor(null)}
               onConfirm={(ts) => onReviseDone(ts)}
             />
@@ -746,7 +748,7 @@ export function UnitCurveModal({
               stageForPreview={editingEvent?.stage ?? 'studied'}
               hasPyqs={unit.pyqs}
               accent={accent}
-              theme={theme}
+              theme="light"
               initialTimestampMs={editingEvent?.timestamp}
               confirmLabel="Update time"
               onClose={() => setEditingEvent(null)}

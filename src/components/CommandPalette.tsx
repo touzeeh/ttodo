@@ -8,9 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   Home,
-  Moon,
   Search,
-  Sun,
   Timer,
   Volume2,
   VolumeX,
@@ -39,7 +37,7 @@ interface PaletteItem {
   label: string
   hint?: string
   color?: string
-  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home' | 'progress' | 'theme' | 'auth'
+  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home' | 'progress' | 'auth'
   action: () => void
 }
 
@@ -56,8 +54,6 @@ export function CommandPalette({
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
-  const theme = useTrackerStore((s) => s.theme)
-  const toggleTheme = useTrackerStore((s) => s.toggleTheme)
   const lastSavedAt = useTrackerStore((s) => s.lastSavedAt)
   const soundMuted = useTrackerStore((s) => s.soundMuted)
   const toggleSoundMuted = useTrackerStore((s) => s.toggleSoundMuted)
@@ -113,13 +109,6 @@ export function CommandPalette({
         action: () => onNavigate(userEmail ? '/data' : '/login'),
       },
       {
-        id: 'action-theme',
-        group: 'Quick actions',
-        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-        icon: 'theme',
-        action: toggleTheme,
-      },
-      {
         id: 'action-timer',
         group: 'Quick actions',
         label: 'Open Focus Timer',
@@ -155,7 +144,7 @@ export function CommandPalette({
           const payload = createBackupPayload({
             firstExamDate,
             subjects,
-            theme,
+            theme: 'light',
             lastSavedAt,
             lastBackupAt: new Date().toISOString(),
           })
@@ -174,14 +163,14 @@ export function CommandPalette({
       group: 'Subjects',
       label: s.name,
       hint: `Semester ${s.semester}`,
-      color: getSubjectAccent(s.id, theme),
+      color: getSubjectAccent(s.id, 'light'),
       icon: 'subject',
       action: () => onNavigate(`/subject/${encodeURIComponent(s.id)}`),
     }))
 
     const unitItems: PaletteItem[] = []
     for (const s of subjects) {
-      const color = getSubjectAccent(s.id, theme)
+      const color = getSubjectAccent(s.id, 'light')
       for (const u of s.units) {
         const m = getUnitRetentionMetrics(u, nowMs)
         const statusHint =
@@ -213,10 +202,8 @@ export function CommandPalette({
     recordBackup,
     soundMuted,
     subjects,
-    theme,
     today,
     toggleSoundMuted,
-    toggleTheme,
     userEmail,
   ])
 
@@ -260,7 +247,6 @@ export function CommandPalette({
       case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
       case 'progress': return <BarChart3 className="size-4 text-ink-muted" aria-hidden="true" />
       case 'auth': return <Cloud className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'theme': return theme === 'dark' ? <Sun className="size-4 text-ink-muted" aria-hidden="true" /> : <Moon className="size-4 text-ink-muted" aria-hidden="true" />
       case 'data': return <Database className="size-4 text-ink-muted" aria-hidden="true" />
       case 'timer': return <Timer className="size-4 text-ink-muted" aria-hidden="true" />
       case 'csv': return <FileSpreadsheet className="size-4 text-ink-muted" aria-hidden="true" />

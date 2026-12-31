@@ -234,8 +234,9 @@ export function AuthView({
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="glass-surface rounded-2xl p-6 sm:p-7"
+        className="glass-surface relative overflow-hidden rounded-2xl p-6 sm:p-7"
       >
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-ink" />
         <div className="flex items-center gap-2.5">
           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-ink text-[var(--ink-inverse)]">
             <Cloud className="size-4" aria-hidden="true" />

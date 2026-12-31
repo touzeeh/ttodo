@@ -1,6 +1,6 @@
 # T TO DO
 
-Exam revision tracker for B.Tech CSE end-sem preparation, powered by an Ebbinghaus forgetting-curve engine, motion micro-interactions, light/dark themes, offline PWA persistence, and optional **Supabase Auth + cross-browser cloud sync**.
+Exam revision tracker for B.Tech CSE end-sem preparation, powered by an Ebbinghaus forgetting-curve engine, motion micro-interactions, crisp light-only B&W studio design with subtle subject accents, offline PWA persistence, and optional **Supabase Auth + cross-browser cloud sync**.
 
 The `localStorage` key (`btech-revision-tracker-data`), backup format identifier, and versioned schema (`v4`) stay backward-compatible so existing saved ticks and older backups migrate cleanly without loss.
 
@@ -14,7 +14,7 @@ The `localStorage` key (`btech-revision-tracker-data`), backup format identifier
   - Optional Supabase Login, Signup, Email Confirmation Resend, and Password Reset (`/login`, `/signup`) backed by Row-Level Security (`public.user_tracker_state`).
   - Automatic restore on sign-in in a new browser, `650ms` debounced cloud pushes, and offline local-first fallback (`"Continue without account"`).
   - Bulk Exam Timetable editor, validated JSON export/import, CSV export, print view, `RESET`-guarded reset, Rolling IndexedDB auto-backup snapshot, and corruption recovery screen.
-- **Animations & Themes**: Ambient cursor/scroll mesh background, `layoutId` navbar pill, Sun ↔ Moon SVG morph toggle, `Ctrl+K` / `Cmd+K` Command Palette, and full `prefers-reduced-motion` support.
+- **Animations & Polish**: Ambient cursor/scroll mesh background, subtle architectural dot-grid canvas, `layoutId` navbar & filter pills, `Ctrl+K` / `Cmd+K` Command Palette, and full `prefers-reduced-motion` support.
 
 ## Commands
 

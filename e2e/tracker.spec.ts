@@ -63,18 +63,14 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
   await expect(page.getByText(/revisions\/day/i)).toBeVisible()
-  // Navbar includes Progress, Sign in, and animated ThemeMorphToggle
+  // Light-mode only: no dark-mode toggle in header; Progress & Sign in present
   await expect(page.getByRole('button', { name: /open command palette/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /mute sound effects/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /switch to dark mode/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /switch to light mode/i })).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /switch to dark mode/i })).toBeVisible()
-
-  // Theme morph toggle switches html data-theme light <-> dark
-  await tapOrClick(page, page.getByRole('button', { name: /switch to dark mode/i }), isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await tapOrClick(page, page.getByRole('button', { name: /switch to light mode/i }), isMobile)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   // Command palette still opens cleanly via Ctrl+K keyboard shortcut
   await page.keyboard.press('Control+k')
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
@@ -273,8 +269,8 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   }, STORAGE_KEY)
 
   await page.reload({ waitUntil: 'networkidle' })
-  // Legacy v2 dark preference is preserved cleanly when migrated
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // Light-mode only: legacy v2 dark preference coerces safely to light without losing ticks
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
   // All old ticks survived (including legacy PYQs in storage)

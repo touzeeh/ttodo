@@ -319,12 +319,12 @@ const safeLocalStorage: StateStorage = {
   },
 }
 
-function applyThemeToDocument(theme: ThemeMode): void {
+function applyThemeToDocument(): void {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.setAttribute('data-theme', 'light')
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#0D1017' : '#F5F6F8')
+    meta.setAttribute('content', '#F6F7F9')
   }
 }
 
@@ -395,11 +395,11 @@ function reconcileFromDisk(): boolean {
   }
 
   lastSeenRaw = raw
-  applyThemeToDocument(check.data.theme)
+  applyThemeToDocument()
   useTrackerStore.setState({
     firstExamDate: check.data.firstExamDate,
     subjects: check.data.subjects,
-    theme: check.data.theme,
+    theme: 'light',
     lastSavedAt: check.data.lastSavedAt,
     lastBackupAt: check.data.lastBackupAt,
     undoToast: null,
@@ -1048,23 +1048,22 @@ export const useTrackerStore = create<TrackerState>()(
         })
       },
 
-      setTheme: (theme) => {
-        applyThemeToDocument(theme)
+      setTheme: () => {
+        applyThemeToDocument()
         if (get().loadError) {
-          set({ theme })
+          set({ theme: 'light' })
           return
         }
         if (!reconcileFromDisk()) {
-          applyThemeToDocument(theme)
+          applyThemeToDocument()
           return
         }
-        applyThemeToDocument(theme)
-        set({ theme, lastSavedAt: new Date().toISOString() })
+        applyThemeToDocument()
+        set({ theme: 'light', lastSavedAt: new Date().toISOString() })
       },
 
       toggleTheme: () => {
-        const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark'
-        get().setTheme(next)
+        get().setTheme('light')
       },
 
       toggleSoundMuted: () => {
@@ -1244,12 +1243,12 @@ export const useTrackerStore = create<TrackerState>()(
             ? data.firstExamDate
             : DEFAULT_FIRST_EXAM_DATE,
           subjects: data.subjects,
-          theme: data.theme,
+          theme: 'light',
           lastSavedAt: new Date().toISOString(),
           lastBackupAt: data.lastBackupAt ?? null,
         }
         if (!unlockAndWriteStorage(next)) return
-        applyThemeToDocument(next.theme)
+        applyThemeToDocument()
         set({
           ...next,
           loadError: null,
@@ -1262,11 +1261,10 @@ export const useTrackerStore = create<TrackerState>()(
       },
 
       resetAllData: () => {
-        const theme = get().theme
         const lastBackupAt = get().lastBackupAt
-        const blank = createBlankResetData(theme, lastBackupAt)
+        const blank = createBlankResetData('light', lastBackupAt)
         if (!unlockAndWriteStorage(blank)) return
-        applyThemeToDocument(theme)
+        applyThemeToDocument()
         set({
           ...blank,
           loadError: null,
@@ -1304,10 +1302,13 @@ export const useTrackerStore = create<TrackerState>()(
         if (!state) return
         if (bootLoadError) {
           useTrackerStore.setState({ loadError: bootLoadError })
-          applyThemeToDocument(detectPreferredTheme())
+          applyThemeToDocument()
           return
         }
-        applyThemeToDocument(state.theme)
+        applyThemeToDocument()
+        if (state.theme !== 'light') {
+          useTrackerStore.setState({ theme: 'light' })
+        }
         // First visit: explicitly write initial seed so reload/reopen keeps the exact snapshot
         if (typeof window !== 'undefined' && !storageBlocked) {
           try {
@@ -1360,11 +1361,11 @@ if (typeof window !== 'undefined') {
     lastSeenRaw = event.newValue
     storageBlocked = false
     bootLoadError = null
-    applyThemeToDocument(check.data.theme)
+    applyThemeToDocument()
     useTrackerStore.setState({
       firstExamDate: check.data.firstExamDate,
       subjects: check.data.subjects,
-      theme: check.data.theme,
+      theme: 'light',
       lastSavedAt: check.data.lastSavedAt,
       lastBackupAt: check.data.lastBackupAt,
       loadError: null,

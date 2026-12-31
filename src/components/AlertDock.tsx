@@ -27,13 +27,11 @@ type SemesterFilter = 'all' | 3 | 2
 function QueueRow({
   item,
   accent,
-  theme,
   onJump,
   onRevise,
 }: {
   item: LiveAlertItem
   accent: string
-  theme: 'light' | 'dark'
   onJump: () => void
   onRevise: (timestampMs?: number) => void
 }) {
@@ -138,7 +136,7 @@ function QueueRow({
           stageForPreview={item.nextStage}
           hasPyqs={item.metrics.hasPyqBonus}
           accent={accent}
-          theme={theme}
+          theme="light"
           onClose={() => setPickerAnchor(null)}
           onConfirm={(ts) => onRevise(ts)}
         />
@@ -157,7 +155,6 @@ export function AlertDock({
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
-  const theme = useTrackerStore((s) => s.theme)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
 
   const [search, setSearch] = useState('')
@@ -297,8 +294,7 @@ export function AlertDock({
                         <QueueRow
                           key={`${item.subjectId}-${item.unitId}`}
                           item={item}
-                          accent={getSubjectAccent(item.subjectId, theme)}
-                          theme={theme}
+                          accent={getSubjectAccent(item.subjectId, 'light')}
                           onJump={() => {
                             onClose()
                             onJumpToCurve(item.subjectId, item.unitId)
