@@ -172,14 +172,14 @@ export function CommandPalette({
       group: 'Subjects',
       label: s.name,
       hint: `Semester ${s.semester}`,
-      color: getSubjectAccent(s.id, 'light'),
+      color: getSubjectAccent(s.id, 'dark'),
       icon: 'subject',
       action: () => onNavigate(`/subject/${encodeURIComponent(s.id)}`),
     }))
 
     const unitItems: PaletteItem[] = []
     for (const s of subjects) {
-      const color = getSubjectAccent(s.id, 'light')
+      const color = getSubjectAccent(s.id, 'dark')
       for (const u of s.units) {
         const m = getUnitRetentionMetrics(u, nowMs)
         const statusHint =
@@ -253,15 +253,15 @@ export function CommandPalette({
 
   const renderIcon = (item: PaletteItem) => {
     switch (item.icon) {
-      case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'progress': return <BarChart3 className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'profile': return <User className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'auth': return <Cloud className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'data': return <Database className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'timer': return <Timer className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'csv': return <FileSpreadsheet className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'export': return <Download className="size-4 text-ink-muted" aria-hidden="true" />
-      case 'sound': return soundMuted ? <Volume2 className="size-4 text-ink-muted" aria-hidden="true" /> : <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'home': return <Home className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+      case 'progress': return <BarChart3 className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+      case 'profile': return <User className="size-4 text-[#fd9432]" aria-hidden="true" />
+      case 'auth': return <Cloud className="size-4 text-[#fd9432]" aria-hidden="true" />
+      case 'data': return <Database className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+      case 'timer': return <Timer className="size-4 text-[#fd9432]" aria-hidden="true" />
+      case 'csv': return <FileSpreadsheet className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+      case 'export': return <Download className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+      case 'sound': return soundMuted ? <Volume2 className="size-4 text-[#90a299]" aria-hidden="true" /> : <VolumeX className="size-4 text-[#90a299]" aria-hidden="true" />
       case 'subject': return <BookOpen className="size-4" style={{ color: item.color }} aria-hidden="true" />
       default: return <Activity className="size-4" style={{ color: item.color }} aria-hidden="true" />
     }
@@ -281,7 +281,7 @@ export function CommandPalette({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeAndReset}
-            className="absolute inset-0 bg-black/35"
+            className="absolute inset-0 bg-black/75"
           />
 
           <motion.div
@@ -289,10 +289,12 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-line-strong bg-[var(--surface-solid)] shadow-2xl"
+            className="hud hud-neon scan relative z-10 w-full max-w-lg overflow-hidden"
           >
-            <div className="flex items-center gap-3 border-b border-line px-4">
-              <Search className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            <div className="relative z-10 flex items-center gap-3 border-b border-[#223029] bg-[#080c0a] px-4">
+              <span className="font-mono text-sm font-bold text-[#fd9432]" aria-hidden="true">
+                &gt;_
+              </span>
               <input
                 ref={inputRef}
                 type="text"
@@ -301,19 +303,20 @@ export function CommandPalette({
                   setQuery(e.target.value)
                   setActiveIdx(0)
                 }}
-                placeholder="Jump to subject, unit, timer, or export..."
+                placeholder="jump to subject, unit, timer, or export..."
                 aria-label="Search commands, subjects, and units"
-                className="min-h-[52px] w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                className="min-h-[52px] w-full bg-transparent font-mono text-sm text-[#e6f0ea] placeholder:text-[#6b7d74] focus:outline-none"
               />
-              <kbd className="hidden rounded-lg border border-line bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-muted sm:inline">
+              <Search className="hidden size-4 shrink-0 text-[#3dfc8a] sm:block" aria-hidden="true" />
+              <kbd className="hidden border border-[#223029] bg-[#0d1412] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#90a299] sm:inline">
                 Esc
               </kbd>
             </div>
 
-            <ul className="subtle-scroll max-h-[340px] overflow-y-auto p-2" role="listbox">
+            <ul className="subtle-scroll relative z-10 max-h-[340px] overflow-y-auto p-2" role="listbox">
               {filtered.length === 0 ? (
-                <li className="px-3 py-8 text-center text-sm text-ink-muted">
-                  No matching subjects, units, or actions.
+                <li className="px-3 py-8 text-center font-mono text-xs text-[#90a299]">
+                  &gt; no matching subjects, units, or actions.
                 </li>
               ) : (
                 filtered.map((item, idx) => (
@@ -325,8 +328,8 @@ export function CommandPalette({
                         item.action()
                         closeAndReset()
                       }}
-                      className={`relative flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
-                        idx === activeIdx ? 'font-medium text-ink' : 'text-ink-muted hover:text-ink'
+                      className={`relative flex min-h-[44px] w-full items-center justify-between gap-3 px-3 text-left font-mono text-xs transition-colors ${
+                        idx === activeIdx ? 'font-semibold text-[#e6f0ea]' : 'text-[#90a299] hover:text-[#e6f0ea]'
                       }`}
                     >
                       {idx === activeIdx && (
@@ -337,16 +340,16 @@ export function CommandPalette({
                               ? { duration: 0 }
                               : { type: 'spring', stiffness: 480, damping: 36 }
                           }
-                          className="absolute inset-0 rounded-xl bg-surface-subtle"
+                          className="absolute inset-0 border-l-2 border-[#3dfc8a] bg-[#141d1a]"
                           aria-hidden="true"
                         />
                       )}
                       <span className="relative z-10 flex min-w-0 items-center gap-2.5">
                         {renderIcon(item)}
-                        <span className="truncate text-ink">{item.label}</span>
+                        <span className="truncate">{item.label}</span>
                       </span>
                       {item.hint && (
-                        <span className="relative z-10 shrink-0 text-xs text-ink-muted tabular-nums">
+                        <span className="relative z-10 shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#90a299] tabular-nums">
                           {item.hint}
                         </span>
                       )}

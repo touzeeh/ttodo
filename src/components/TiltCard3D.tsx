@@ -15,9 +15,9 @@ interface TiltCard3DProps {
  */
 export function TiltCard3D({
   children,
-  accentColor = '#5B9BEF',
+  accentColor = '#3dfc8a',
   className,
-  maxTilt = 7.5,
+  maxTilt = 6.5,
 }: TiltCard3DProps) {
   const prefersReducedMotion = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
@@ -61,7 +61,7 @@ export function TiltCard3D({
     rxRaw.set((0.5 - py) * 2 * maxTilt)
     if (glareRef.current) {
       glareRef.current.style.opacity = '1'
-      glareRef.current.style.background = `radial-gradient(280px circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, color-mix(in srgb, ${accentColor} 22%, rgba(255,255,255,0.48)) 0%, transparent 68%)`
+      glareRef.current.style.background = `radial-gradient(240px circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, color-mix(in srgb, ${accentColor} 18%, transparent) 0%, transparent 66%)`
     }
     if (!active) setActive(true)
   }

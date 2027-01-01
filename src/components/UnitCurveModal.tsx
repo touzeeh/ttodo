@@ -161,7 +161,7 @@ export function UnitCurveModal({
 
   const isCritical = metrics?.tier === 'critical'
   const isDueSoon = metrics?.tier === 'due-soon'
-  const dotColor = isCritical ? '#DC2626' : isDueSoon ? '#D97706' : '#16A34A'
+  const dotColor = isCritical ? '#ff4d5a' : isDueSoon ? '#fd9432' : '#3dfc8a'
   const statusShort = isCritical
     ? 'Critical'
     : isDueSoon
@@ -200,7 +200,7 @@ export function UnitCurveModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={handleClose}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-black/75"
           />
 
           <motion.div
@@ -212,46 +212,45 @@ export function UnitCurveModal({
                 ? { duration: 0 }
                 : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
             }
-            style={{ borderTopColor: accent }}
-            className="subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-t-[3px] border-line-strong bg-white p-5 shadow-2xl sm:p-6"
+            className="hud hud-neon scan subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto p-5 sm:p-6"
           >
-            {/* Calm Header */}
-            <div className="flex items-start justify-between gap-4">
+            {/* Tactical Header */}
+            <div className="relative z-10 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-ink-muted">
-                  {subjectName} · Forgetting curve
+                <p className="label">
+                  {subjectName} · Forgetting Curve
                 </p>
-                <h2 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-ink">
-                  {unit.name}
+                <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+                  {unit.name}<span className="text-[#3dfc8a]">.</span>
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={handleClose}
                 aria-label="Close forgetting curve"
-                className="btn-press inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                className="btn-press inline-flex size-10 shrink-0 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Quiet Stage Strip (PYQs hidden) */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Completed stages">
+            {/* Stage Strip (PYQs hidden) */}
+            <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5" aria-label="Completed stages">
               {TICK_COLUMNS.filter((c) => c !== 'pyqs').map((col) => {
                 const done = unit[col]
                 return (
                   <span
                     key={col}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium ${
+                    className={`inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider ${
                       done
-                        ? 'bg-surface-subtle text-ink'
-                        : 'text-ink-muted/65'
+                        ? 'border-[#3dfc8a]/50 bg-[#3dfc8a]/10 text-[#3dfc8a]'
+                        : 'border-[#223029] bg-[#080c0a] text-[#6b7d74]'
                     }`}
                   >
                     <span
                       className="size-1.5 rounded-full"
                       style={{
-                        backgroundColor: done ? accent : 'var(--line-strong)',
+                        backgroundColor: done ? '#3dfc8a' : '#385046',
                       }}
                       aria-hidden="true"
                     />
@@ -262,33 +261,33 @@ export function UnitCurveModal({
             </div>
 
             {!curve ? (
-              <div className="mt-4 rounded-xl bg-surface-subtle p-6 text-center">
-                <p className="text-sm font-medium text-ink">
-                  This unit hasn&apos;t been studied yet.
+              <div className="relative z-10 mt-4 border border-[#223029] bg-[#080c0a] p-6 text-center">
+                <p className="font-display text-sm font-bold uppercase tracking-wider text-[#e6f0ea]">
+                  Unit not studied yet
                 </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Mark it studied below to start tracking its retention curve.
+                <p className="mt-1 font-mono text-xs text-[#90a299]">
+                  &gt; mark it studied below to initialize its retention curve.
                 </p>
               </div>
             ) : (
               <>
-                {/* 4 Quiet Stat Cards — numbers & context only */}
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="rounded-xl bg-surface-subtle p-3">
-                    <span className="text-xs text-ink-muted">Retention</span>
-                    <p className="mt-1 font-numeric text-xl font-semibold leading-none text-ink tabular-nums">
+                {/* 4 Tactical Stat Tiles */}
+                <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Retention</span>
+                    <p className="mt-1 font-mono text-xl font-bold leading-none text-[#3dfc8a] tabular-nums">
                       {retentionText}
                     </p>
-                    <span className="mt-1.5 block text-[11px] text-ink-muted tabular-nums">
+                    <span className="mt-1.5 block font-mono text-[11px] text-[#90a299] tabular-nums">
                       {metrics.elapsedDays * MS_PER_DAY < 60_000
                         ? 'Just now'
                         : `${formatRelativeSpan(metrics.elapsedDays * MS_PER_DAY)} ago`}
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-surface-subtle p-3">
-                    <span className="text-xs text-ink-muted">Status</span>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold leading-tight text-ink">
+                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Status</span>
+                    <p className="mt-1 flex items-center gap-1.5 font-display text-sm font-bold uppercase leading-tight text-[#e6f0ea]">
                       <span
                         className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: dotColor }}
@@ -296,31 +295,31 @@ export function UnitCurveModal({
                       />
                       {statusShort}
                     </p>
-                    <span className="mt-1.5 block text-[11px] text-ink-muted">
+                    <span className="mt-1.5 block font-mono text-[11px] text-[#90a299]">
                       {statusSub}
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-surface-subtle p-3">
-                    <span className="text-xs text-ink-muted">Stability</span>
-                    <p className="mt-1 font-numeric text-xl font-semibold leading-none text-ink tabular-nums">
+                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Stability</span>
+                    <p className="mt-1 font-mono text-xl font-bold leading-none text-[#fd9432] tabular-nums">
                       {curve.stabilityDays.toFixed(1)}d
                     </p>
-                    <span className="mt-1.5 block text-[11px] text-ink-muted">
+                    <span className="mt-1.5 block font-mono text-[11px] text-[#90a299]">
                       {stageShort}
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-surface-subtle p-3">
-                    <span className="text-xs text-ink-muted">Crosses 60%</span>
-                    <p className="mt-1 text-xs font-semibold leading-snug text-ink tabular-nums">
+                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Crosses 60%</span>
+                    <p className="mt-1 font-mono text-xs font-semibold leading-snug text-[#e6f0ea] tabular-nums">
                       {nextDisplay?.projectedLabel ?? '—'}
                     </p>
                     <span
-                      className={`mt-1.5 block text-[11px] tabular-nums ${
+                      className={`mt-1.5 block font-mono text-[11px] tabular-nums ${
                         metrics.overdueMs > 0
-                          ? 'font-medium text-[var(--exam-urgent)]'
-                          : 'text-ink-muted'
+                          ? 'font-semibold text-[#ff6b76]'
+                          : 'text-[#90a299]'
                       }`}
                     >
                       {metrics.overdueLabel}
@@ -328,12 +327,12 @@ export function UnitCurveModal({
                   </div>
                 </div>
 
-                {/* Clean Sawtooth Chart */}
-                <div className="relative mt-4 rounded-xl border border-line bg-surface p-3">
-                  <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                {/* Tactical Sawtooth Chart */}
+                <div className="relative z-10 mt-4 border border-[#223029] bg-[#080c0a] p-3">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-[#90a299]">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-[2px] w-3.5 rounded-full" style={{ backgroundColor: accent }} aria-hidden="true" />
+                        <span className="h-[2px] w-3.5" style={{ backgroundColor: accent }} aria-hidden="true" />
                         History
                       </span>
                       <span className="inline-flex items-center gap-1.5">
@@ -341,7 +340,7 @@ export function UnitCurveModal({
                         Forecast
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-3.5 border-t border-dashed border-red-500" aria-hidden="true" />
+                        <span className="w-3.5 border-t border-dashed border-[#ff4d5a]" aria-hidden="true" />
                         60%
                       </span>
                     </div>
@@ -381,8 +380,8 @@ export function UnitCurveModal({
                       >
                         <defs>
                           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={accent} stopOpacity="0.14" />
-                            <stop offset="100%" stopColor={accent} stopOpacity="0.01" />
+                            <stop offset="0%" stopColor={accent} stopOpacity="0.24" />
+                            <stop offset="100%" stopColor={accent} stopOpacity="0.02" />
                           </linearGradient>
                         </defs>
 
@@ -396,7 +395,7 @@ export function UnitCurveModal({
                                 x2={PAD_L + PLOT_W}
                                 y1={y}
                                 y2={y}
-                                stroke={isDanger ? '#DC2626' : 'rgba(17,19,24,0.07)'}
+                                stroke={isDanger ? '#ff4d5a' : '#223029'}
                                 strokeWidth={isDanger ? 1.2 : 1}
                                 strokeDasharray={isDanger ? '5 4' : undefined}
                               />
@@ -405,7 +404,7 @@ export function UnitCurveModal({
                                 y={y + 4}
                                 textAnchor="end"
                                 fontSize="10"
-                                fill={isDanger ? '#DC2626' : '#5E6778'}
+                                fill={isDanger ? '#ff6b76' : '#90a299'}
                                 className="tabular-nums"
                               >
                                 {v}%
@@ -423,12 +422,12 @@ export function UnitCurveModal({
                               x2={crossX}
                               y1={dangerY}
                               y2={baselineY}
-                              stroke="#DC2626"
+                              stroke="#ff4d5a"
                               strokeWidth="1"
                               strokeDasharray="3 3"
-                              strokeOpacity="0.55"
+                              strokeOpacity="0.7"
                             />
-                            <circle cx={crossX} cy={dangerY} r="3.5" fill="#DC2626" />
+                            <circle cx={crossX} cy={dangerY} r="3.5" fill="#ff4d5a" />
                           </g>
                         )}
 
@@ -463,7 +462,7 @@ export function UnitCurveModal({
                           x2={nowX}
                           y1={PAD_T}
                           y2={baselineY}
-                          stroke="rgba(17,19,24,0.18)"
+                          stroke="#385046"
                           strokeWidth="1"
                         />
                         {!prefersReducedMotion && (
@@ -485,15 +484,15 @@ export function UnitCurveModal({
                           cy={nowY}
                           r="4.5"
                           fill={accent}
-                          stroke="#FFFFFF"
+                          stroke="#060907"
                           strokeWidth="2"
                         />
                         <text
-                          x={Math.min(SVG_W - 112, Math.max(PAD_L + 4, nowX - 38))}
+                          x={Math.min(SVG_W - 118, Math.max(PAD_L + 4, nowX - 38))}
                           y={PAD_T - 8}
                           fontSize="10"
                           fontWeight="600"
-                          fill="#111318"
+                          fill="#e6f0ea"
                         >
                           You are here ({retentionText})
                         </text>
@@ -505,21 +504,22 @@ export function UnitCurveModal({
                               x2={toX(hoverSample.tMs)}
                               y1={PAD_T}
                               y2={baselineY}
-                              stroke="rgba(17,19,24,0.3)"
+                              stroke="#3dfc8a"
+                              strokeOpacity="0.45"
                               strokeWidth="1"
                             />
                             <circle
                               cx={toX(hoverSample.tMs)}
                               cy={toY(hoverSample.retention)}
                               r="4"
-                              fill="#FFFFFF"
+                              fill="#060907"
                               stroke={accent}
                               strokeWidth="2"
                             />
                           </g>
                         )}
 
-                        <text x={PAD_L} y={SVG_H - 8} fontSize="10" fill="#5E6778">
+                        <text x={PAD_L} y={SVG_H - 8} fontSize="10" fill="#90a299">
                           {formatDateTimeCompact(curve.minMs).split(',')[0]}
                         </text>
                         <text
@@ -527,7 +527,7 @@ export function UnitCurveModal({
                           y={SVG_H - 8}
                           textAnchor="end"
                           fontSize="10"
-                          fill="#5E6778"
+                          fill="#90a299"
                         >
                           {formatDateTimeCompact(curve.maxMs).split(',')[0]}
                         </text>
@@ -538,13 +538,13 @@ export function UnitCurveModal({
                   {hoverSample && (
                     <div
                       role="tooltip"
-                      className="pointer-events-none absolute right-3 top-10 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs tabular-nums shadow-md"
+                      className="pointer-events-none absolute right-3 top-10 border border-[#3dfc8a]/60 bg-[#0d1412] px-2.5 py-1 font-mono text-xs tabular-nums"
                     >
-                      <span className="font-semibold text-ink">
+                      <span className="font-bold text-[#3dfc8a]">
                         {formatRetentionPercent(hoverSample.retention, true)}
                       </span>
-                      <span className="mx-1.5 text-ink-muted">·</span>
-                      <span className="text-ink-muted">
+                      <span className="mx-1.5 text-[#385046]">·</span>
+                      <span className="text-[#90a299]">
                         {formatDateTimeCompact(hoverSample.tMs)}
                       </span>
                     </div>
@@ -552,7 +552,7 @@ export function UnitCurveModal({
                 </div>
 
                 {/* Collapsible Revision History with Edit & Delete */}
-                <div className="mt-3 overflow-hidden rounded-xl border border-line">
+                <div className="relative z-10 mt-3 overflow-hidden border border-[#223029] bg-[#080c0a]">
                   <button
                     type="button"
                     onClick={() => {
@@ -560,16 +560,16 @@ export function UnitCurveModal({
                       setHistoryOpen((prev) => !prev)
                     }}
                     aria-expanded={historyOpen}
-                    className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle/70"
+                    className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3.5 font-mono text-xs font-semibold text-[#e6f0ea] transition-colors hover:bg-[#141d1a]"
                   >
                     <span>
-                      Revision history ({curve.events.length})
-                      <span className="ml-1.5 hidden font-normal text-ink-muted sm:inline">
+                      REVISION HISTORY ({curve.events.length})
+                      <span className="ml-1.5 hidden font-normal text-[#90a299] sm:inline">
                         · edit time or delete
                       </span>
                     </span>
                     <ChevronDown
-                      className={`size-4 text-ink-muted transition-transform duration-150 ${historyOpen ? 'rotate-180' : ''}`}
+                      className={`size-4 text-[#3dfc8a] transition-transform duration-150 ${historyOpen ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                   </button>
@@ -582,9 +582,9 @@ export function UnitCurveModal({
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
                         transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden border-t border-line"
+                        className="overflow-hidden border-t border-[#223029]"
                       >
-                        <ul className="subtle-scroll max-h-[164px] divide-y divide-line overflow-y-auto px-3.5 py-1">
+                        <ul className="subtle-scroll max-h-[164px] divide-y divide-[#223029] overflow-y-auto px-3.5 py-1">
                           <AnimatePresence initial={false}>
                             {curve.events.map((ev, idx) => {
                               const confirming = confirmDeleteIdx === idx
@@ -596,14 +596,14 @@ export function UnitCurveModal({
                                   animate={{ opacity: 1, y: 0 }}
                                   exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
                                   transition={{ duration: 0.14 }}
-                                  className="flex min-h-[42px] flex-wrap items-center justify-between gap-2 py-1 text-xs tabular-nums"
+                                  className="flex min-h-[42px] flex-wrap items-center justify-between gap-2 py-1 font-mono text-xs tabular-nums"
                                 >
                                   <div className="flex min-w-0 items-center gap-2.5">
-                                    <span className="min-w-[48px] font-semibold text-ink">
+                                    <span className="min-w-[54px] font-bold uppercase text-[#3dfc8a]">
                                       {ev.stage === 'studied' ? 'Studied' : ev.stage.toUpperCase()}
                                     </span>
                                     <span
-                                      className="truncate text-ink-muted"
+                                      className="truncate text-[#90a299]"
                                       title={new Date(ev.timestamp).toLocaleString('en-IN')}
                                     >
                                       {formatDateTimeCompact(ev.timestamp)}
@@ -621,14 +621,14 @@ export function UnitCurveModal({
                                             onDeleteEvent(idx)
                                           }}
                                           aria-label={`Confirm delete ${ev.stage} revision`}
-                                          className="btn-press inline-flex min-h-[30px] items-center rounded-lg bg-[#DC2626] px-2.5 text-[11px] font-semibold text-white hover:opacity-90"
+                                          className="btn-press inline-flex min-h-[30px] items-center bg-[#ff4d5a] px-2.5 text-[11px] font-bold uppercase text-[#060907] hover:opacity-90"
                                         >
                                           Remove
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setConfirmDeleteIdx(null)}
-                                          className="btn-press inline-flex min-h-[30px] items-center rounded-lg border border-line px-2 text-[11px] font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                                          className="btn-press inline-flex min-h-[30px] items-center border border-[#223029] px-2 text-[11px] font-semibold text-[#90a299] hover:text-[#e6f0ea]"
                                         >
                                           Cancel
                                         </button>
@@ -646,7 +646,7 @@ export function UnitCurveModal({
                                                 anchor: e.currentTarget,
                                               })
                                             }
-                                            className="btn-press inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-line bg-surface-subtle/60 px-2 text-[11px] font-medium text-ink-muted hover:border-line-strong hover:text-ink"
+                                            className="btn-press inline-flex min-h-[30px] items-center gap-1 border border-[#223029] bg-[#0d1412] px-2 text-[11px] font-semibold text-[#90a299] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
                                           >
                                             <Clock className="size-3" aria-hidden="true" />
                                             Edit time
@@ -657,7 +657,7 @@ export function UnitCurveModal({
                                             type="button"
                                             onClick={() => setConfirmDeleteIdx(idx)}
                                             aria-label={`Delete ${ev.stage} revision from ${formatDateTimeCompact(ev.timestamp)}`}
-                                            className="btn-press inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-line bg-surface-subtle/60 px-2 text-[11px] font-medium text-ink-muted hover:border-red-500/40 hover:bg-red-500/10 hover:text-[var(--exam-urgent)]"
+                                            className="btn-press inline-flex min-h-[30px] items-center gap-1 border border-[#223029] bg-[#0d1412] px-2 text-[11px] font-semibold text-[#90a299] hover:border-[#ff4d5a] hover:text-[#ff6b76]"
                                           >
                                             <Trash2 className="size-3" aria-hidden="true" />
                                             <span className="hidden sm:inline">Delete</span>
@@ -680,25 +680,25 @@ export function UnitCurveModal({
 
             {/* Per-unit revision notes / weak topics */}
             {onUpdateNotes && (
-              <div className="mt-3">
+              <div className="relative z-10 mt-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-ink-muted">
+                  <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#90a299]">
                     Notes &amp; weak topics
                   </span>
                   <textarea
                     rows={2}
                     value={unit.notes ?? ''}
                     onChange={(e) => onUpdateNotes(e.target.value)}
-                    placeholder="Key formulas, tricky proofs, or topics to revisit..."
-                    className="w-full resize-none rounded-xl border border-line bg-surface-subtle/60 px-3 py-2 text-xs text-ink placeholder:text-ink-muted/75 focus:border-line-strong focus:bg-surface focus:outline-none"
+                    placeholder="key formulas, tricky proofs, or topics to revisit..."
+                    className="field w-full resize-none px-3 py-2 text-xs"
                   />
                 </label>
               </div>
             )}
 
-            {/* Right-aligned clean action footer */}
-            <div className="mt-4 flex justify-end border-t border-line pt-4">
-              <div className="inline-flex items-stretch overflow-hidden rounded-lg bg-ink text-[var(--ink-inverse)]">
+            {/* Right-aligned tactical action footer */}
+            <div className="relative z-10 mt-4 flex justify-end border-t border-[#223029] pt-4">
+              <div className="inline-flex items-stretch">
                 <button
                   ref={btnRef}
                   type="button"
@@ -707,9 +707,9 @@ export function UnitCurveModal({
                     playCelebrateChord()
                     onReviseDone()
                   }}
-                  className="btn-press inline-flex min-h-[42px] items-center gap-1.5 px-4 text-sm font-medium hover:opacity-92"
+                  className="btn-primary min-h-[42px]"
                 >
-                  <Check className="size-4" strokeWidth={2} aria-hidden="true" />
+                  <Check className="size-4" strokeWidth={2.4} aria-hidden="true" />
                   {unit.studied ? 'Revise Done' : 'Mark Studied'}
                 </button>
 
@@ -719,7 +719,7 @@ export function UnitCurveModal({
                   aria-label="Log revision with custom date and time"
                   aria-expanded={pickerOpen}
                   aria-haspopup="dialog"
-                  className="btn-press inline-flex min-h-[42px] w-9 items-center justify-center border-l border-white/20 hover:opacity-92"
+                  className="btn-press ml-1 inline-flex min-h-[42px] w-9 items-center justify-center border border-[#3dfc8a]/60 bg-[#080c0a] text-[#3dfc8a] hover:bg-[#3dfc8a]/15"
                 >
                   <ChevronDown
                     className={`size-4 transition-transform duration-150 ${pickerOpen ? 'rotate-180' : ''}`}
@@ -736,7 +736,7 @@ export function UnitCurveModal({
               stageForPreview={getNextRevisionStageForAction(unit)}
               hasPyqs={unit.pyqs}
               accent={accent}
-              theme="light"
+              theme="dark"
               onClose={() => setPickerAnchor(null)}
               onConfirm={(ts) => onReviseDone(ts)}
             />
@@ -748,7 +748,7 @@ export function UnitCurveModal({
               stageForPreview={editingEvent?.stage ?? 'studied'}
               hasPyqs={unit.pyqs}
               accent={accent}
-              theme="light"
+              theme="dark"
               initialTimestampMs={editingEvent?.timestamp}
               confirmLabel="Update time"
               onClose={() => setEditingEvent(null)}

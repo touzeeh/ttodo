@@ -1,5 +1,5 @@
 import type { ThemeMode } from '../types/tracker'
-import { getSubjectAccent, getSubjectSurfaceTint } from '../lib/subject-colors'
+import { getSubjectAccent } from '../lib/subject-colors'
 
 interface SubjectArtwork3DProps {
   subjectId: string
@@ -20,17 +20,12 @@ export function SubjectArtwork3D({
   play = false,
   className,
 }: SubjectArtwork3DProps) {
-  const accent = getSubjectAccent(subjectId, theme)
-  const bg = getSubjectSurfaceTint(subjectId, theme)
-  const cardFill = theme === 'dark' ? '#1A2742' : '#FFFFFF'
-  const softFill =
-    theme === 'dark'
-      ? `color-mix(in srgb, ${accent} 28%, #1A2742)`
-      : `color-mix(in srgb, ${accent} 22%, #FFFFFF)`
-  const softStroke =
-    theme === 'dark'
-      ? `color-mix(in srgb, ${accent} 55%, #1A2742)`
-      : `color-mix(in srgb, ${accent} 44%, #FFFFFF)`
+  const accent = getSubjectAccent(subjectId, 'dark')
+  const bg = '#080c0a'
+  const cardFill = '#0d1412'
+  const softFill = `color-mix(in srgb, ${accent} 18%, #0d1412)`
+  const softStroke = `color-mix(in srgb, ${accent} 48%, #223029)`
+  void theme
 
   return (
     <div

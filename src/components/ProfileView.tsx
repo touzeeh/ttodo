@@ -165,38 +165,50 @@ export function ProfileView({
     }
   }
 
-  return (
-    <div className="mx-auto max-w-[1000px] space-y-6 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8">
-      {/* Hero Profile Banner */}
-      <section className="glass-surface relative overflow-hidden rounded-2xl p-6 sm:p-7">
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px]"
-          style={{ backgroundColor: profile.avatarAccent }}
-        />
+  const isDarkTextOnBadge =
+    profile.avatarAccent.toLowerCase() === '#3dfc8a' ||
+    profile.avatarAccent.toLowerCase() === '#fd9432' ||
+    profile.avatarAccent.toLowerCase() === '#65b8e8' ||
+    profile.avatarAccent.toLowerCase() === '#b59ae9' ||
+    profile.avatarAccent.toLowerCase() === '#6bd0af' ||
+    profile.avatarAccent.toLowerCase() === '#f08098' ||
+    profile.avatarAccent.toLowerCase() === '#96a9f2'
 
+  return (
+    <div className="mx-auto max-w-[1040px] space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      {/* Hero Profile Banner */}
+      <section className="hud hud-neon p-6 sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <motion.div
               whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
               transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-              style={{ backgroundColor: profile.avatarAccent }}
-              className="flex size-16 shrink-0 items-center justify-center rounded-2xl font-display text-2xl font-semibold text-white shadow-[0_6px_18px_-6px_rgba(17,19,24,0.35)] sm:size-[72px]"
+              style={{
+                backgroundColor: profile.avatarAccent,
+                color: isDarkTextOnBadge ? '#060907' : '#e6f0ea',
+              }}
+              className="hud hud-xs flex size-16 shrink-0 items-center justify-center font-mono text-2xl font-bold sm:size-[72px]"
               aria-hidden="true"
             >
-              {initials}
+              <span
+                className="flex size-full items-center justify-center"
+                style={{ backgroundColor: profile.avatarAccent }}
+              >
+                {initials}
+              </span>
             </motion.div>
 
             <div className="min-w-0">
-              <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              <p className="label">Operator Profile</p>
+              <h1 className="mt-1 truncate font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-3xl">
                 {profile.displayName.trim() || (userEmail ? userEmail.split('@')[0] : 'Student profile')}
               </h1>
-              <p className="mt-0.5 truncate text-sm text-ink-muted">
+              <p className="mt-0.5 truncate font-mono text-xs text-[#90a299]">
                 {profile.branch || 'B.Tech CSE'} · {profile.semesterLabel || 'Sem 3 · End-Sem'}
                 {profile.college ? ` · ${profile.college}` : ''}
               </p>
               {profile.targetGoal && (
-                <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink">
+                <p className="mt-2 inline-flex items-center gap-1.5 border border-[#fd9432]/50 bg-[#15110b] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#fd9432]">
                   <Target className="size-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{profile.targetGoal}</span>
                 </p>
@@ -206,15 +218,15 @@ export function ProfileView({
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {userEmail ? (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 py-1.5 text-xs font-medium text-ink">
+              <span className="inline-flex items-center gap-1.5 border border-[#223029] bg-[#080c0a] px-3 py-1.5 font-mono text-xs font-semibold text-[#e6f0ea]">
                 {cloudStatus === 'syncing' ? (
-                  <Loader2 className="size-3.5 animate-spin text-ink-muted" aria-hidden="true" />
+                  <Loader2 className="size-3.5 animate-spin text-[#fd9432]" aria-hidden="true" />
                 ) : cloudStatus === 'error' ? (
-                  <CloudOff className="size-3.5 text-[var(--exam-urgent)]" aria-hidden="true" />
+                  <CloudOff className="size-3.5 text-[#ff4d5a]" aria-hidden="true" />
                 ) : (
-                  <Cloud className="size-3.5 text-[var(--status-done-fg)]" aria-hidden="true" />
+                  <Cloud className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
                 )}
-                <span>
+                <span className="uppercase tracking-wider">
                   {cloudStatus === 'syncing'
                     ? 'Syncing...'
                     : cloudStatus === 'error'
@@ -226,7 +238,7 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={() => onNavigate('/login')}
-                className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-[0_2px_6px_rgba(17,19,24,0.18)] hover:opacity-92"
+                className="btn-primary min-h-[42px]"
               >
                 <Cloud className="size-4" aria-hidden="true" />
                 Sign in to sync
@@ -237,57 +249,57 @@ export function ProfileView({
 
         {/* Live Study KPI Row */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-line bg-white p-3.5">
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Exam ready</span>
-              <Trophy className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1 text-[#fd9432]">01</span>Ready</span>
+              <Trophy className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-2xl font-semibold leading-none text-ink">
+            <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#3dfc8a]">
               <OdometerNumber value={overall.examReadyPercent} suffix="%" />
             </p>
-            <span className="mt-1 block text-[11px] text-ink-muted tabular-nums">
+            <span className="mt-1 block font-mono text-[11px] text-[#90a299] tabular-nums">
               {overall.examReadyDone}/{overall.examReadyTotal} done
             </span>
           </div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5">
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Units studied</span>
-              <GraduationCap className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1 text-[#fd9432]">02</span>Studied</span>
+              <GraduationCap className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-2xl font-semibold leading-none text-ink">
+            <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#e6f0ea]">
               <OdometerNumber value={overall.studiedUnits} />
-              <span className="text-sm font-normal text-ink-muted">/{overall.unitCount}</span>
+              <span className="text-sm font-normal text-[#90a299]">/{overall.unitCount}</span>
             </p>
-            <span className="mt-1 block text-[11px] text-ink-muted tabular-nums">
+            <span className="mt-1 block font-mono text-[11px] text-[#90a299] tabular-nums">
               Across {subjects.length} subjects
             </span>
           </div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5">
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Streak</span>
-              <Flame className="size-3.5 text-ink" aria-hidden="true" />
+          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1 text-[#fd9432]">03</span>Streak</span>
+              <Flame className="size-3.5 text-[#fd9432]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-2xl font-semibold leading-none text-ink">
+            <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#fd9432]">
               <OdometerNumber value={dailySummary.currentStreak} />
-              <span className="text-sm font-normal text-ink-muted">d</span>
+              <span className="text-sm font-normal text-[#90a299]">d</span>
             </p>
-            <span className="mt-1 block text-[11px] text-ink-muted tabular-nums">
+            <span className="mt-1 block font-mono text-[11px] text-[#90a299] tabular-nums">
               Best: {dailySummary.longestStreak}d
             </span>
           </div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5">
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Focus time</span>
-              <Timer className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1 text-[#fd9432]">04</span>Focus</span>
+              <Timer className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-2xl font-semibold leading-none text-ink">
+            <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#e6f0ea]">
               <OdometerNumber value={totalFocusMinutes} />
-              <span className="text-sm font-normal text-ink-muted">m</span>
+              <span className="text-sm font-normal text-[#90a299]">m</span>
             </p>
-            <span className="mt-1 block text-[11px] text-ink-muted tabular-nums">
+            <span className="mt-1 block font-mono text-[11px] text-[#90a299] tabular-nums">
               {userId ? `${sessions.length} sessions` : 'Sign in to track'}
             </span>
           </div>
@@ -299,20 +311,21 @@ export function ProfileView({
         {/* Editable Profile Form */}
         <form
           onSubmit={handleSaveProfile}
-          className="glass-surface space-y-5 rounded-2xl p-5 sm:p-6 lg:col-span-7"
+          className="hud space-y-5 p-5 sm:p-6 lg:col-span-7"
         >
-          <div className="border-b border-line pb-3.5">
-            <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
-              Profile details
+          <div className="border-b border-[#223029] pb-3.5">
+            <p className="label">Identity</p>
+            <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              Profile Details
             </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-0.5 font-mono text-xs text-[#90a299]">
               Personalize your tracker header, exam context, and avatar badge.
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor={nameId} className="mb-1.5 block text-xs font-medium text-ink">
+              <label htmlFor={nameId} className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
                 Display name
               </label>
               <input
@@ -322,12 +335,12 @@ export function ProfileView({
                 value={profile.displayName}
                 onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))}
                 placeholder="Your name"
-                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                className="field min-h-[44px] w-full px-3.5 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor={collegeId} className="mb-1.5 block text-xs font-medium text-ink">
+              <label htmlFor={collegeId} className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
                 College / University
               </label>
               <input
@@ -337,12 +350,12 @@ export function ProfileView({
                 value={profile.college}
                 onChange={(e) => setProfile((p) => ({ ...p, college: e.target.value }))}
                 placeholder="e.g. RGPV Bhopal"
-                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                className="field min-h-[44px] w-full px-3.5 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor={branchId} className="mb-1.5 block text-xs font-medium text-ink">
+              <label htmlFor={branchId} className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
                 Degree / Branch
               </label>
               <input
@@ -352,12 +365,12 @@ export function ProfileView({
                 value={profile.branch}
                 onChange={(e) => setProfile((p) => ({ ...p, branch: e.target.value }))}
                 placeholder="B.Tech CSE"
-                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                className="field min-h-[44px] w-full px-3.5 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor={semId} className="mb-1.5 block text-xs font-medium text-ink">
+              <label htmlFor={semId} className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
                 Current semester
               </label>
               <input
@@ -367,13 +380,13 @@ export function ProfileView({
                 value={profile.semesterLabel}
                 onChange={(e) => setProfile((p) => ({ ...p, semesterLabel: e.target.value }))}
                 placeholder="Sem 3 · End-Sem"
-                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                className="field min-h-[44px] w-full px-3.5 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor={goalNoteId} className="mb-1.5 block text-xs font-medium text-ink">
+            <label htmlFor={goalNoteId} className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
               Exam target / note
             </label>
             <input
@@ -383,12 +396,14 @@ export function ProfileView({
               value={profile.targetGoal}
               onChange={(e) => setProfile((p) => ({ ...p, targetGoal: e.target.value }))}
               placeholder="e.g. 9+ SGPA · Clear all backlogs & Sem 3 cleanly"
-              className="min-h-[44px] w-full rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+              className="field min-h-[44px] w-full px-3.5 text-sm"
             />
           </div>
 
           <div>
-            <span className="mb-2 block text-xs font-medium text-ink">Avatar badge color</span>
+            <span className="mb-2 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
+              Avatar badge color
+            </span>
             <div className="flex flex-wrap items-center gap-2">
               {AVATAR_ACCENTS.map((hex) => {
                 const selected = profile.avatarAccent.toLowerCase() === hex.toLowerCase()
@@ -401,8 +416,8 @@ export function ProfileView({
                     onClick={() => setProfile((p) => ({ ...p, avatarAccent: hex }))}
                     style={{ backgroundColor: hex }}
                     className={cn(
-                      'btn-press flex size-8 items-center justify-center rounded-lg text-white transition-transform sm:size-9 sm:rounded-xl',
-                      selected && 'ring-2 ring-ink ring-offset-2 ring-offset-white',
+                      'btn-press flex size-8 items-center justify-center text-[#060907] transition-transform sm:size-9',
+                      selected && 'ring-2 ring-[#e6f0ea] ring-offset-2 ring-offset-[#0d1412]',
                     )}
                   >
                     {selected && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
@@ -420,7 +435,7 @@ export function ProfileView({
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-[var(--status-done-fg)]"
+                className="border border-[#3dfc8a]/60 bg-[#0b1f15] px-3.5 py-2 font-mono text-xs text-[#3dfc8a]"
               >
                 {saveNotice}
               </motion.p>
@@ -432,18 +447,18 @@ export function ProfileView({
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="rounded-xl border border-red-500/30 bg-[var(--urgent-bg)] px-3.5 py-2 text-xs font-medium text-[var(--exam-urgent)]"
+                className="border border-[#ff4d5a]/60 bg-[#150d0e] px-3.5 py-2 font-mono text-xs text-[#ff8e96]"
               >
                 {saveError}
               </motion.p>
             )}
           </AnimatePresence>
 
-          <div className="flex items-center justify-end border-t border-line pt-4">
+          <div className="flex items-center justify-end border-t border-[#223029] pt-4">
             <button
               type="submit"
               disabled={saving}
-              className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-white shadow-[0_2px_6px_rgba(17,19,24,0.16)] hover:opacity-92 disabled:opacity-55"
+              className="btn-primary min-h-[44px] disabled:opacity-55"
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -457,15 +472,16 @@ export function ProfileView({
 
         {/* Right column: Daily goal + Account & Security */}
         <div className="space-y-6 lg:col-span-5">
-          <section className="glass-surface rounded-2xl p-5 sm:p-6">
-            <h2 className="font-display text-base font-semibold text-ink">
-              Daily target
+          <section className="hud p-5 sm:p-6">
+            <p className="label-flag">Quota</p>
+            <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              Daily Target
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 font-mono text-xs text-[#90a299]">
               Choose how many unit revisions you aim to finish each day.
             </p>
             <div
-              className="mt-3.5 inline-flex rounded-xl border border-line bg-surface-subtle p-0.5"
+              className="mt-3.5 inline-flex border border-[#223029] bg-[#080c0a] p-1"
               role="group"
               aria-label="Daily revision goal"
             >
@@ -482,8 +498,8 @@ export function ProfileView({
                     }}
                     aria-pressed={active}
                     className={cn(
-                      'btn-press min-h-[38px] min-w-[42px] rounded-lg px-2.5 text-xs font-medium tabular-nums transition-colors',
-                      active ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink',
+                      'btn-press min-h-[38px] min-w-[42px] px-2.5 font-mono text-xs font-bold tabular-nums transition-colors',
+                      active ? 'bg-[#fd9432] text-[#1a0f05]' : 'text-[#90a299] hover:text-[#e6f0ea]',
                     )}
                   >
                     {opt}
@@ -491,28 +507,31 @@ export function ProfileView({
                 )
               })}
             </div>
-            <p className="mt-2.5 text-xs text-ink-muted tabular-nums">
-              Today: <strong className="font-semibold text-ink">{dailySummary.revisedToday}/{dailyGoal}</strong> revisions completed
+            <p className="mt-2.5 font-mono text-xs text-[#90a299] tabular-nums">
+              Today: <strong className="font-bold text-[#3dfc8a]">{dailySummary.revisedToday}/{dailyGoal}</strong> revisions completed
             </p>
           </section>
 
-          <section className="glass-surface rounded-2xl p-5 sm:p-6">
-            <h2 className="font-display text-base font-semibold text-ink">
-              Account &amp; security
+          <section className="hud p-5 sm:p-6">
+            <p className="label">Security</p>
+            <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              Account &amp; Access
             </h2>
 
             {userEmail ? (
               <div className="mt-3 space-y-4">
-                <div className="rounded-xl border border-line bg-white px-3.5 py-2.5">
-                  <span className="block text-[11px] text-ink-muted">Signed in as</span>
-                  <span className="block truncate text-sm font-medium text-ink">
+                <div className="border border-[#223029] bg-[#080c0a] px-3.5 py-2.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#90a299]">
+                    Signed in as
+                  </span>
+                  <span className="block truncate font-mono text-xs font-semibold text-[#e6f0ea]">
                     {userEmail}
                   </span>
                 </div>
 
-                <form onSubmit={handleChangePassword} className="space-y-2.5 border-t border-line pt-4">
-                  <label htmlFor={newPassId} className="flex items-center gap-1.5 text-xs font-medium text-ink">
-                    <KeyRound className="size-3.5 text-ink-muted" aria-hidden="true" />
+                <form onSubmit={handleChangePassword} className="space-y-2.5 border-t border-[#223029] pt-4">
+                  <label htmlFor={newPassId} className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
+                    <KeyRound className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
                     Change password
                   </label>
                   <input
@@ -523,35 +542,35 @@ export function ProfileView({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="New password (6+ chars)"
-                    className="min-h-[42px] w-full rounded-xl border border-line-strong bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                    className="field min-h-[42px] w-full px-3 text-sm"
                   />
                   {passError && (
-                    <p role="alert" className="text-xs font-medium text-[var(--exam-urgent)]">
+                    <p role="alert" className="font-mono text-xs text-[#ff6b76]">
                       {passError}
                     </p>
                   )}
                   {passNotice && (
-                    <p role="status" className="text-xs font-medium text-[var(--status-done-fg)]">
+                    <p role="status" className="font-mono text-xs text-[#3dfc8a]">
                       {passNotice}
                     </p>
                   )}
                   <button
                     type="submit"
                     disabled={passBusy || newPassword.length === 0}
-                    className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface-subtle px-3.5 text-xs font-medium text-ink hover:bg-track disabled:opacity-55"
+                    className="btn-ghost min-h-[40px] text-[11px] disabled:opacity-55"
                   >
                     {passBusy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
                     Update password
                   </button>
                 </form>
 
-                <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+                <div className="flex flex-wrap gap-2 border-t border-[#223029] pt-4">
                   {onSyncNow && (
                     <button
                       type="button"
                       onClick={onSyncNow}
                       disabled={cloudStatus === 'syncing'}
-                      className="btn-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+                      className="btn-ghost min-h-[40px] flex-1 text-[11px] disabled:opacity-60"
                     >
                       <RefreshCw className={`size-3.5 ${cloudStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden="true" />
                       Sync now
@@ -561,7 +580,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={onSignOut}
-                      className="btn-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-medium text-ink hover:bg-red-50 hover:text-[var(--exam-urgent)]"
+                      className="btn-danger-hud min-h-[40px] flex-1 text-[11px]"
                     >
                       <LogOut className="size-3.5" aria-hidden="true" />
                       Sign out
@@ -571,7 +590,7 @@ export function ProfileView({
               </div>
             ) : (
               <div className="mt-2.5 space-y-3">
-                <p className="text-xs leading-relaxed text-ink-muted">
+                <p className="font-mono text-xs leading-relaxed text-[#90a299]">
                   You&apos;re using local browser storage right now. Sign in or create a free account
                   to sync your profile, subjects, forgetting curves, and focus sessions across devices.
                 </p>
@@ -579,14 +598,14 @@ export function ProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigate('/login')}
-                    className="btn-press min-h-[42px] flex-1 rounded-xl bg-ink px-4 text-sm font-medium text-white hover:opacity-92"
+                    className="btn-primary min-h-[42px] flex-1 whitespace-nowrap px-3 text-[11px]"
                   >
                     Sign in
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('/signup')}
-                    className="btn-press min-h-[42px] flex-1 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+                    className="btn-ghost min-h-[42px] flex-1 whitespace-nowrap px-3 text-[11px]"
                   >
                     Create account
                   </button>

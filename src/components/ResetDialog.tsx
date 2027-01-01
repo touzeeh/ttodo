@@ -92,7 +92,7 @@ export function ResetDialog({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/75"
             onClick={closeWithReset}
             aria-hidden="true"
           />
@@ -110,17 +110,20 @@ export function ResetDialog({
                 : { opacity: 0, scale: 0.96, y: 6 }
             }
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-md rounded-xl border border-line-strong bg-[var(--surface-solid)] p-6 shadow-xl"
+            className="hud hud-danger relative z-10 w-full max-w-md p-6"
           >
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#ff6b76]">
+              Danger Zone
+            </p>
             <h2
               id={titleId}
-              className="font-display text-xl font-semibold tracking-tight text-ink text-balance"
+              className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.04em] text-[#e6f0ea] text-balance"
             >
               {title}
             </h2>
             <p
               id={descId}
-              className="mt-2 text-sm leading-relaxed text-ink-muted text-pretty"
+              className="mt-2 font-mono text-xs leading-relaxed text-[#90a299] text-pretty"
             >
               {description}
             </p>
@@ -137,9 +140,9 @@ export function ResetDialog({
             >
               <label
                 htmlFor={inputId}
-                className="block text-sm font-medium text-ink"
+                className="block font-mono text-xs text-[#e6f0ea]"
               >
-                Type <span className="font-mono font-semibold">RESET</span> to confirm
+                Type <span className="font-bold text-[#ff6b76]">RESET</span> to confirm
               </label>
               <input
                 ref={inputRef}
@@ -150,20 +153,20 @@ export function ResetDialog({
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="RESET"
-                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 font-mono text-sm text-ink placeholder:text-ink-muted/60"
+                className="field mt-2 min-h-[44px] w-full px-3 text-sm"
               />
               <div className="mt-5 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeWithReset}
-                  className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.98]"
+                  className="btn-ghost min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!canConfirm}
-                  className="min-h-[44px] rounded-lg bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="btn-danger-hud min-h-[44px] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   Reset all data
                 </button>

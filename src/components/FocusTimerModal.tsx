@@ -158,7 +158,7 @@ export function FocusTimerModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-black/75"
           />
 
           <motion.div
@@ -166,29 +166,30 @@ export function FocusTimerModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-[420px] rounded-2xl border border-line-strong bg-[var(--surface-solid)] p-6 shadow-2xl"
+            className="hud hud-flag scan relative z-10 w-full max-w-[420px] p-6"
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="relative z-10 flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
-                  Focus timer
+                <p className="label-flag">Execution Sprint</p>
+                <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+                  Focus Timer<span className="text-[#fd9432]">.</span>
                 </h2>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  Stay focused, then log the unit straight to your curve
+                <p className="mt-0.5 font-mono text-[11px] text-[#90a299]">
+                  log completed focus straight to your curve
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close focus timer"
-                className="btn-press inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                className="btn-press inline-flex size-10 shrink-0 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#fd9432] hover:text-[#fd9432]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Mode selector */}
-            <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-surface-subtle p-1">
+            <div className="relative z-10 mt-4 grid grid-cols-3 gap-1 border border-[#223029] bg-[#080c0a] p-1">
               {MODES.map((item) => {
                 const active = mode === item.id
                 return (
@@ -196,8 +197,8 @@ export function FocusTimerModal({
                     key={item.id}
                     type="button"
                     onClick={() => switchMode(item.id)}
-                    className={`relative min-h-[38px] rounded-lg text-xs font-medium transition-colors ${
-                      active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                    className={`relative min-h-[38px] font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+                      active ? 'text-[#060907]' : 'text-[#90a299] hover:text-[#e6f0ea]'
                     }`}
                   >
                     {active && (
@@ -208,7 +209,7 @@ export function FocusTimerModal({
                             ? { duration: 0 }
                             : { type: 'spring', stiffness: 460, damping: 34 }
                         }
-                        className="absolute inset-0 rounded-lg bg-surface shadow-xs"
+                        className="absolute inset-0 bg-[#fd9432]"
                         aria-hidden="true"
                       />
                     )}
@@ -218,8 +219,8 @@ export function FocusTimerModal({
               })}
             </div>
 
-            {/* Minimal circular clock */}
-            <div className="relative mx-auto mt-6 flex size-[184px] items-center justify-center">
+            {/* Tactical circular clock */}
+            <div className="relative z-10 mx-auto mt-6 flex size-[184px] items-center justify-center">
               <svg
                 width={size}
                 height={size}
@@ -231,8 +232,8 @@ export function FocusTimerModal({
                   cx={size / 2}
                   cy={size / 2}
                   r={r}
-                  fill="none"
-                  stroke="var(--track)"
+                  fill="#080c0a"
+                  stroke="#223029"
                   strokeWidth={stroke}
                 />
                 <circle
@@ -240,34 +241,37 @@ export function FocusTimerModal({
                   cy={size / 2}
                   r={r}
                   fill="none"
-                  stroke="var(--ink)"
+                  stroke={mode === 'break-5' ? '#3dfc8a' : '#fd9432'}
                   strokeWidth={stroke}
-                  strokeLinecap="round"
+                  strokeLinecap="butt"
                   strokeDasharray={circumference}
                   strokeDashoffset={circumference * (1 - progress)}
+                  style={{
+                    filter: `drop-shadow(0 0 8px ${mode === 'break-5' ? 'rgba(61,252,138,0.45)' : 'rgba(253,148,50,0.45)'})`,
+                  }}
                   className="transition-[stroke-dashoffset] duration-300 ease-linear"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-numeric text-4xl font-semibold tracking-tight text-ink tabular-nums">
+                <span className="font-mono text-4xl font-bold tracking-tight text-[#e6f0ea] tabular-nums">
                   {formatClock(secondsLeft)}
                 </span>
-                <span className="mt-1 text-xs text-ink-muted">
-                  {finished ? 'Session complete' : running ? 'Running' : 'Ready'}
+                <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3dfc8a]">
+                  {finished ? 'COMPLETE' : running ? 'ACTIVE' : 'STANDBY'}
                 </span>
               </div>
             </div>
 
             {/* Unit picker */}
             {unitOptions.length > 0 && mode !== 'break-5' && (
-              <label className="mt-5 block">
-                <span className="mb-1 block text-xs font-medium text-ink-muted">
-                  Unit
+              <label className="relative z-10 mt-5 block">
+                <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#90a299]">
+                  Target unit
                 </span>
                 <select
                   value={activeKey}
                   onChange={(e) => setSelectedKey(e.target.value)}
-                  className="min-h-[42px] w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink"
+                  className="field min-h-[42px] w-full px-3 text-xs"
                 >
                   {unitOptions.map((opt) => (
                     <option key={opt.key} value={opt.key}>
@@ -279,7 +283,7 @@ export function FocusTimerModal({
             )}
 
             {/* Controls */}
-            <div className="mt-5 flex items-center gap-2">
+            <div className="relative z-10 mt-5 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -287,7 +291,7 @@ export function FocusTimerModal({
                   setFinished(false)
                   setRunning((prev) => !prev)
                 }}
-                className="btn-press inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-[var(--ink-inverse)] hover:opacity-92"
+                className="btn-flag min-h-[44px] flex-1"
               >
                 {running ? (
                   <>
@@ -306,7 +310,7 @@ export function FocusTimerModal({
                 type="button"
                 onClick={resetTimer}
                 aria-label="Reset timer"
-                className="btn-press inline-flex size-[44px] shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink hover:bg-surface-subtle"
+                className="btn-press inline-flex size-[44px] shrink-0 items-center justify-center border border-[#385046] bg-[#080c0a] text-[#e6f0ea] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
               </button>
@@ -317,7 +321,7 @@ export function FocusTimerModal({
                 ref={doneBtnRef}
                 type="button"
                 onClick={() => {
-                  burstConfettiFromElement(doneBtnRef.current, '#111318')
+                  burstConfettiFromElement(doneBtnRef.current, '#3dfc8a')
                   playCelebrateChord()
                   const elapsed = Math.max(60, totalSeconds - secondsLeft)
                   onSessionComplete?.({
@@ -332,7 +336,7 @@ export function FocusTimerModal({
                   setSecondsLeft(totalSeconds)
                   onClose()
                 }}
-                className="btn-press mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface-subtle text-xs font-medium text-ink hover:bg-track"
+                className="btn-ghost relative z-10 mt-2.5 min-h-[42px] w-full text-[11px]"
               >
                 <Check className="size-3.5" aria-hidden="true" />
                 Complete &amp; mark {selectedUnit.label} revised

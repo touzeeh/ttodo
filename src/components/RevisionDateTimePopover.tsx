@@ -63,7 +63,7 @@ export function RevisionDateTimePopover({
   stageForPreview,
   hasPyqs,
   accent,
-  theme,
+  theme: _theme,
   initialTimestampMs,
   confirmLabel = 'Save revision',
   onClose,
@@ -256,24 +256,24 @@ export function RevisionDateTimePopover({
             left: coords.left,
             width: Math.min(296, window.innerWidth - 16),
             transformOrigin: coords.origin,
-            backgroundColor: 'var(--surface-solid)',
+            backgroundColor: '#0d1412',
           }}
-          className="fixed z-[70] rounded-2xl border border-line-strong p-3.5 shadow-2xl"
+          className="fixed z-[70] border border-[#3dfc8a]/65 p-3.5"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                <Clock className="size-3.5 shrink-0" style={{ color: accent }} aria-hidden="true" />
-                <span className="truncate">When did you revise?</span>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#3dfc8a]">
+                <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Log revision time</span>
               </div>
-              <p className="mt-0.5 truncate text-[11px] text-ink-muted">{title}</p>
+              <p className="mt-0.5 truncate font-mono text-[11px] text-[#90a299]">{title}</p>
             </div>
             <motion.button
               type="button"
               whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
               onClick={onClose}
               aria-label="Close date and time picker"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink"
+              className="inline-flex size-7 shrink-0 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
             >
               <X className="size-3.5" aria-hidden="true" />
             </motion.button>
@@ -292,19 +292,10 @@ export function RevisionDateTimePopover({
                   transition={{ delay: prefersReducedMotion ? 0 : idx * 0.025, duration: 0.16 }}
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
                   onClick={() => applyPreset(preset.id, preset.offsetMs)}
-                  style={
+                  className={`min-h-[32px] border px-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors ${
                     selected
-                      ? {
-                          backgroundColor: accent,
-                          color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
-                          borderColor: 'transparent',
-                        }
-                      : undefined
-                  }
-                  className={`min-h-[32px] rounded-lg border px-1 text-[11px] font-semibold transition-colors ${
-                    selected
-                      ? 'shadow-sm'
-                      : 'border-line bg-surface-subtle/60 text-ink hover:border-line-strong'
+                      ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#060907]'
+                      : 'border-[#223029] bg-[#080c0a] text-[#e6f0ea] hover:border-[#3dfc8a]/60'
                   }`}
                 >
                   {preset.label}
@@ -316,7 +307,7 @@ export function RevisionDateTimePopover({
           {/* Exact date & time inputs */}
           <div className="mt-3 grid grid-cols-[1.2fr_1fr] gap-2">
             <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-ink-muted">
+              <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#90a299]">
                 Date
               </span>
               <input
@@ -327,11 +318,11 @@ export function RevisionDateTimePopover({
                   setDateStr(e.target.value)
                   setActivePreset('custom')
                 }}
-                className="min-h-[40px] w-full rounded-xl border border-line-strong bg-surface-subtle/50 px-2 text-xs font-medium text-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="field min-h-[40px] w-full px-2 text-xs tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-ink-muted">
+              <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#90a299]">
                 Time
               </span>
               <input
@@ -341,7 +332,7 @@ export function RevisionDateTimePopover({
                   setTimeStr(e.target.value)
                   setActivePreset('custom')
                 }}
-                className="min-h-[40px] w-full rounded-xl border border-line-strong bg-surface-subtle/50 px-2 text-xs font-medium text-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="field min-h-[40px] w-full px-2 text-xs tabular-nums"
               />
             </label>
           </div>
@@ -352,35 +343,35 @@ export function RevisionDateTimePopover({
             initial={prefersReducedMotion ? false : { opacity: 0.7, y: 2 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.14 }}
-            className="mt-3 rounded-xl border border-line bg-surface-subtle/60 px-3 py-2 text-[11px] tabular-nums"
+            className="mt-3 border border-[#223029] bg-[#080c0a] px-3 py-2 font-mono text-[11px] tabular-nums"
           >
             {isFuture ? (
-              <p className="font-semibold text-[var(--exam-urgent)]">
+              <p className="font-semibold text-[#ff6b76]">
                 Pick a date and time in the past or Now.
               </p>
             ) : preview ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">
-                  Crosses 60%:{' '}
-                  <strong className="font-semibold text-ink">
+                <span className="text-[#90a299]">
+                  60%:{' '}
+                  <strong className="font-semibold text-[#e6f0ea]">
                     {preview.cross60Label}
                   </strong>
                 </span>
                 <span
-                  className="shrink-0 font-numeric text-xs font-bold"
+                  className="shrink-0 font-mono text-xs font-bold"
                   style={{
                     color: preview.isCritical
-                      ? theme === 'dark' ? '#FDA4AF' : '#B91C1C'
+                      ? '#ff6b76'
                       : preview.isDueSoon
-                        ? theme === 'dark' ? '#FCD34D' : '#B45309'
-                        : theme === 'dark' ? '#6EE7B7' : '#047857',
+                        ? '#fd9432'
+                        : '#3dfc8a',
                   }}
                 >
                   {formatRetentionPercent(preview.retention, true)} now
                 </span>
               </div>
             ) : (
-              <p className="text-ink-muted">Enter a valid date and time.</p>
+              <p className="text-[#90a299]">Enter a valid date and time.</p>
             )}
           </motion.div>
 
@@ -390,15 +381,7 @@ export function RevisionDateTimePopover({
             disabled={!valid}
             whileTap={prefersReducedMotion || !valid ? undefined : { scale: 0.95 }}
             onClick={handleSave}
-            style={
-              valid
-                ? {
-                    backgroundColor: accent,
-                    color: theme === 'dark' ? '#0B1120' : '#FFFFFF',
-                  }
-                : undefined
-            }
-            className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold shadow-sm transition-opacity hover:brightness-105 disabled:cursor-not-allowed disabled:bg-track disabled:text-ink-muted"
+            className="btn-primary mt-3 min-h-[42px] w-full disabled:cursor-not-allowed disabled:bg-[#141d1a] disabled:text-[#6b7d74]"
           >
             <Check className="size-4" strokeWidth={2.6} aria-hidden="true" />
             {confirmLabel}

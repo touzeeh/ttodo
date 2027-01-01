@@ -7,110 +7,150 @@ interface HeroOrb3DProps {
 }
 
 /**
- * Tactile 3D frosted glass orbital progress ring centerpiece built with
- * GPU-composited CSS 3D rings + SVG specular arc (zero WebGL overhead).
+ * Tactical wireframe orbital readiness gauge inspired by Dexter's cyber HUD.
+ * Features twin neon-green & amber rotating orbital rings, geometric reticle
+ * ticks, dark obsidian core, and crisp tabular Odometer readout.
  */
 export function HeroOrb3D({ percent, isUrgent = false }: HeroOrb3DProps) {
   const prefersReducedMotion = useReducedMotion()
   const clamped = Math.max(0, Math.min(100, percent))
-  const size = 128
-  const stroke = 9
-  const r = (size - stroke) / 2
+  const size = 188
+  const stroke = 8
+  const r = 74
   const circumference = 2 * Math.PI * r
   const dashOffset = circumference * (1 - clamped / 100)
 
-  const gradStart = isUrgent ? '#F43F5E' : '#3B82F6'
-  const gradEnd = isUrgent ? '#C81E35' : '#8B2FD0'
+  const primaryColor = isUrgent ? '#ff4d5a' : '#3dfc8a'
+  const secondaryColor = '#fd9432'
 
   return (
     <motion.div
-      whileHover={prefersReducedMotion ? undefined : { scale: 1.05 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-      className="hero-orb-float relative flex size-[128px] shrink-0 items-center justify-center sm:size-[144px]"
-      style={{ perspective: '600px' }}
+      whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+      className="relative flex size-[176px] shrink-0 items-center justify-center sm:size-[204px]"
+      style={{ perspective: '760px' }}
       aria-label={`Overall exam readiness ${clamped} percent`}
     >
-      {/* Subtle 3D tilted orbital frosted rings */}
+      {/* Ambient tactical glow behind reticle */}
       <div
         aria-hidden="true"
-        className="orb-ring-a pointer-events-none absolute inset-[-10px] rounded-full border border-sky-400/35"
+        className="pointer-events-none absolute inset-4 rounded-full blur-[34px]"
         style={{
-          boxShadow: isUrgent
-            ? '0 0 18px rgba(244,63,94,0.22)'
-            : '0 0 18px rgba(91,155,239,0.25)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="orb-ring-b pointer-events-none absolute inset-[-4px] rounded-full border border-violet-400/25"
-      />
-
-      {/* Frosted glass disc backing */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-2 rounded-full border border-white/25"
-        style={{
-          background:
-            'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.42), var(--surface) 64%)',
-          boxShadow:
-            'inset 0 2px 6px var(--inner-highlight), 0 14px 32px -12px rgba(20,33,61,0.25)',
-          backdropFilter: 'blur(12px)',
+          background: isUrgent
+            ? 'radial-gradient(circle, rgba(255,77,90,0.22) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(61,252,138,0.18) 0%, rgba(253,148,50,0.08) 55%, transparent 72%)',
         }}
       />
 
-      {/* Progress arc SVG */}
+      {/* Tilted 3D orbital rings */}
+      <div
+        aria-hidden="true"
+        className="orb-ring-a pointer-events-none absolute inset-[-18px] rounded-full border border-[#3dfc8a]/40"
+        style={{
+          boxShadow: '0 0 18px rgba(61,252,138,0.18)',
+        }}
+      >
+        <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 bg-[#3dfc8a]" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="orb-ring-b pointer-events-none absolute inset-[-8px] rounded-full border border-dashed border-[#fd9432]/50"
+      >
+        <span className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 bg-[#fd9432]" />
+      </div>
+
+      {/* Main SVG wireframe dial */}
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="relative z-10 size-full -rotate-90"
+        className="relative z-10 size-full"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="hero-orb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={gradStart} />
-            <stop offset="100%" stopColor={gradEnd} />
+          <linearGradient id="dexter-orb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={primaryColor} />
+            <stop offset="100%" stopColor={secondaryColor} />
           </linearGradient>
         </defs>
+
+        {/* Outer octagon wireframe */}
+        <polygon
+          points="56,10 132,10 178,56 178,132 132,178 56,178 10,132 10,56"
+          fill="#0d1412"
+          fillOpacity="0.88"
+          stroke="#223029"
+          strokeWidth="1.5"
+        />
+
+        {/* Crosshair ticks */}
+        <path
+          d="M94 12v14M94 162v14M12 94h14M162 94h14"
+          stroke="#385046"
+          strokeWidth="1.5"
+        />
+
+        {/* Progress track */}
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx="94"
+          cy="94"
           r={r}
           fill="none"
-          stroke="var(--track)"
+          stroke="#141d1a"
           strokeWidth={stroke}
         />
+
+        {/* Subtle inner wireframe ring */}
+        <circle
+          cx="94"
+          cy="94"
+          r="56"
+          fill="none"
+          stroke="#223029"
+          strokeWidth="1"
+          strokeDasharray="4 6"
+        />
+
+        {/* Animated progress arc */}
         <motion.circle
-          cx={size / 2}
-          cy={size / 2}
+          cx="94"
+          cy="94"
           r={r}
           fill="none"
-          stroke="url(#hero-orb-grad)"
+          stroke="url(#dexter-orb-grad)"
           strokeWidth={stroke}
-          strokeLinecap="round"
+          strokeLinecap="butt"
           strokeDasharray={circumference}
-          initial={prefersReducedMotion ? { strokeDashoffset: dashOffset } : { strokeDashoffset: circumference }}
+          transform="rotate(-90 94 94)"
+          initial={
+            prefersReducedMotion
+              ? { strokeDashoffset: dashOffset }
+              : { strokeDashoffset: circumference }
+          }
           animate={{ strokeDashoffset: dashOffset }}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.72, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.78, ease: [0.22, 1, 0.36, 1] }
           }
           style={{
             filter: isUrgent
-              ? 'drop-shadow(0 0 8px rgba(244,63,94,0.45))'
-              : 'drop-shadow(0 0 8px rgba(91,155,239,0.45))',
+              ? 'drop-shadow(0 0 8px rgba(255,77,90,0.55))'
+              : 'drop-shadow(0 0 8px rgba(61,252,138,0.45))',
           }}
         />
       </svg>
 
-      {/* Center odometer readout */}
+      {/* Center readout */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center leading-none">
+        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.26em] text-[#3dfc8a]">
+          SYS // RDY
+        </span>
         <OdometerNumber
           value={clamped}
           suffix="%"
-          className="font-numeric text-3xl font-bold tracking-tight text-ink sm:text-[34px]"
+          className="mt-1.5 font-mono text-4xl font-bold tracking-tight text-[#e6f0ea]"
         />
-        <span className="mt-1 text-[11px] font-semibold text-ink-muted">
-          ready
+        <span className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#90a299]">
+          exam ready
         </span>
       </div>
     </motion.div>

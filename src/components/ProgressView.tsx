@@ -75,7 +75,7 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
         .map((subject) => ({
           subject,
           progress: getSubjectProgress(subject),
-          accent: getSubjectAccent(subject.id, 'light'),
+          accent: getSubjectAccent(subject.id, 'dark'),
         }))
         .sort(
           (a, b) =>
@@ -102,7 +102,7 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
         labelY: RADAR_CY + Math.sin(angle) * (RADAR_R + 24),
         pointX: RADAR_CX + Math.cos(angle) * rVal,
         pointY: RADAR_CY + Math.sin(angle) * rVal,
-        accent: getSubjectAccent(subject.id, 'light'),
+        accent: getSubjectAccent(subject.id, 'dark'),
       }
     })
   }, [subjects])
@@ -124,13 +124,13 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
     return cols
   }, [heatmap.days])
 
-  // Calm architectural monochrome ramp matching the B&W theme
+  // Dexter tactical neon green study heatmap ramp
   const getHeatColor = (count: number): string => {
-    if (count === 0) return '#EBEEF3'
-    if (count === 1) return '#CBD5E1'
-    if (count <= 3) return '#64748B'
-    if (count <= 5) return '#334155'
-    return '#111318'
+    if (count === 0) return '#080c0a'
+    if (count === 1) return '#12472b'
+    if (count <= 3) return '#1a6e3e'
+    if (count <= 5) return '#27b863'
+    return '#3dfc8a'
   }
 
   const activeAxis = hoveredAxis !== null ? radarAxes[hoveredAxis] : null
@@ -140,25 +140,24 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
       initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-auto max-w-[1120px] space-y-6 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+      className="mx-auto max-w-[1200px] space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8"
     >
       {/* Header + 4 KPI Tiles */}
-      <section className="glass-surface relative overflow-hidden rounded-2xl p-5 sm:p-6">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-ink" />
-
+      <section className="hud hud-neon p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Progress
+            <p className="label">Telemetry · Analytics</p>
+            <h1 className="mt-1 font-display text-3xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-4xl">
+              Progress<span className="text-[#3dfc8a]">.</span>
             </h1>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 font-mono text-xs text-[#90a299]">
               Subject balance, daily revision cadence, and exam-readiness ranking.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-1.5 text-xs text-ink-muted tabular-nums">
-            <TrendingUp className="size-3.5 text-ink" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 border border-[#223029] bg-[#080c0a] px-3 py-1.5 font-mono text-xs text-[#90a299] tabular-nums">
+            <TrendingUp className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
             <span>
-              Avg retention <strong className="font-semibold text-ink">{avgRetentionLabel}</strong>
+              AVG RETENTION <strong className="font-bold text-[#3dfc8a]">{avgRetentionLabel}</strong>
             </span>
           </div>
         </div>
@@ -167,16 +166,16 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
           <motion.div
             whileHover={prefersReducedMotion ? undefined : { y: -2 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+            className="border border-[#223029] bg-[#080c0a] p-3.5 transition-colors hover:border-[#3dfc8a]"
           >
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Overall ready</span>
-              <Target className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1.5 text-[#fd9432]">01</span>Overall</span>
+              <Target className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-3xl font-semibold leading-none text-ink">
+            <p className="mt-2 font-mono text-3xl font-bold leading-none text-[#3dfc8a]">
               <OdometerNumber value={overall.examReadyPercent} suffix="%" />
             </p>
-            <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
+            <span className="mt-1.5 block font-mono text-[11px] text-[#90a299] tabular-nums">
               {overall.studiedUnits}/{overall.unitCount} studied
             </span>
           </motion.div>
@@ -184,16 +183,16 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
           <motion.div
             whileHover={prefersReducedMotion ? undefined : { y: -2 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+            className="border border-[#223029] bg-[#080c0a] p-3.5 transition-colors hover:border-[#3dfc8a]"
           >
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Semester 3</span>
-              <BookOpen className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1.5 text-[#fd9432]">02</span>Sem 3</span>
+              <BookOpen className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-3xl font-semibold leading-none text-ink">
+            <p className="mt-2 font-mono text-3xl font-bold leading-none text-[#e6f0ea]">
               <OdometerNumber value={sem3.examReadyPercent} suffix="%" />
             </p>
-            <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
+            <span className="mt-1.5 block font-mono text-[11px] text-[#90a299] tabular-nums">
               {sem3.studiedUnits}/{sem3.unitCount} studied
             </span>
           </motion.div>
@@ -201,16 +200,16 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
           <motion.div
             whileHover={prefersReducedMotion ? undefined : { y: -2 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+            className="border border-[#223029] bg-[#080c0a] p-3.5 transition-colors hover:border-[#3dfc8a]"
           >
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Semester 2</span>
-              <BookOpen className="size-3.5 text-ink-muted/70" aria-hidden="true" />
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1.5 text-[#fd9432]">03</span>Sem 2</span>
+              <BookOpen className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 font-numeric text-3xl font-semibold leading-none text-ink">
+            <p className="mt-2 font-mono text-3xl font-bold leading-none text-[#e6f0ea]">
               <OdometerNumber value={sem2.examReadyPercent} suffix="%" />
             </p>
-            <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
+            <span className="mt-1.5 block font-mono text-[11px] text-[#90a299] tabular-nums">
               {sem2.studiedUnits}/{sem2.unitCount} studied
             </span>
           </motion.div>
@@ -218,17 +217,17 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
           <motion.div
             whileHover={prefersReducedMotion ? undefined : { y: -2 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+            className="border border-[#223029] bg-[#080c0a] p-3.5 transition-colors hover:border-[#fd9432]"
           >
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Current streak</span>
-              <Flame className="size-3.5 text-ink" aria-hidden="true" />
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
+              <span><span className="mr-1.5 text-[#fd9432]">04</span>Streak</span>
+              <Flame className="size-3.5 text-[#fd9432]" aria-hidden="true" />
             </div>
-            <p className="mt-1.5 flex items-baseline gap-1 font-numeric text-3xl font-semibold leading-none text-ink">
+            <p className="mt-2 flex items-baseline gap-1 font-mono text-3xl font-bold leading-none text-[#fd9432]">
               <OdometerNumber value={heatmap.currentStreak} />
-              <span className="text-sm font-medium text-ink-muted">d</span>
+              <span className="text-sm font-medium text-[#90a299]">d</span>
             </p>
-            <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
+            <span className="mt-1.5 block font-mono text-[11px] text-[#90a299] tabular-nums">
               Best: {heatmap.longestStreak}d · {heatmap.totalRevisions} logs
             </span>
           </motion.div>
@@ -239,21 +238,22 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
       <div className="grid gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="radar-heading"
-          className="glass-surface flex flex-col rounded-2xl p-5 sm:p-6 lg:col-span-5"
+          className="hud flex flex-col p-5 sm:p-6 lg:col-span-5"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 id="radar-heading" className="font-display text-lg font-semibold tracking-tight text-ink">
-                Subject radar
+              <p className="label">Module Coverage</p>
+              <h2 id="radar-heading" className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+                Subject Radar
               </h2>
-              <p className="mt-0.5 text-xs text-ink-muted">
+              <p className="mt-0.5 font-mono text-[11px] text-[#90a299]">
                 Exam-ready % across all {subjects.length} subjects
               </p>
             </div>
             {activeAxis && (
-              <div className="rounded-lg border border-line-strong bg-white px-2.5 py-1 text-right text-xs tabular-nums shadow-xs">
-                <p className="font-semibold text-ink">{activeAxis.subject.name}</p>
-                <p className="text-ink-muted">{activeAxis.pct}% ready</p>
+              <div className="border border-[#3dfc8a]/60 bg-[#080c0a] px-2.5 py-1 text-right font-mono text-[11px] tabular-nums">
+                <p className="font-bold text-[#e6f0ea]">{activeAxis.subject.name}</p>
+                <p className="text-[#3dfc8a]">{activeAxis.pct}% ready</p>
               </div>
             )}
           </div>
@@ -278,8 +278,8 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                     key={ring}
                     points={pts}
                     fill="none"
-                    stroke="rgba(17,19,24,0.09)"
-                    strokeWidth={ring === 1 ? '1.2' : '1'}
+                    stroke="#223029"
+                    strokeWidth={ring === 1 ? '1.3' : '1'}
                     strokeDasharray={ring < 1 ? '3 3' : undefined}
                   />
                 )
@@ -292,8 +292,8 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                   y1={RADAR_CY}
                   x2={a.axisX}
                   y2={a.axisY}
-                  stroke={hoveredAxis === idx ? a.accent : 'rgba(17,19,24,0.08)'}
-                  strokeWidth={hoveredAxis === idx ? '1.5' : '1'}
+                  stroke={hoveredAxis === idx ? a.accent : '#223029'}
+                  strokeWidth={hoveredAxis === idx ? '1.6' : '1'}
                 />
               ))}
 
@@ -309,8 +309,8 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
               >
                 <polygon
                   points={polygonPoints}
-                  fill="rgba(17, 19, 24, 0.09)"
-                  stroke="#111318"
+                  fill="rgba(61, 252, 138, 0.14)"
+                  stroke="#3dfc8a"
                   strokeWidth="2"
                   strokeLinejoin="round"
                 />
@@ -322,7 +322,7 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                     cy={a.pointY}
                     r={hoveredAxis === idx ? 6 : 4.2}
                     fill={a.accent}
-                    stroke="#FFFFFF"
+                    stroke="#060907"
                     strokeWidth="2"
                     className="cursor-pointer transition-all duration-150"
                     onMouseEnter={() => setHoveredAxis(idx)}
@@ -339,9 +339,9 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                   y={a.labelY + 3.5}
                   textAnchor="middle"
                   fontSize="10.5"
-                  fontWeight={hoveredAxis === idx ? '700' : '500'}
-                  fill={hoveredAxis === idx ? a.accent : '#3B4252'}
-                  className="cursor-pointer select-none"
+                  fontWeight={hoveredAxis === idx ? '700' : '600'}
+                  fill={hoveredAxis === idx ? a.accent : '#90a299'}
+                  className="cursor-pointer select-none font-mono"
                   onMouseEnter={() => setHoveredAxis(idx)}
                   onMouseLeave={() => setHoveredAxis(null)}
                   onClick={() => onOpenSubject(a.subject.id)}
@@ -355,24 +355,25 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
 
         <section
           aria-labelledby="heatmap-heading"
-          className="glass-surface flex flex-col rounded-2xl p-5 sm:p-6 lg:col-span-7"
+          className="hud flex flex-col p-5 sm:p-6 lg:col-span-7"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="heatmap-heading" className="font-display text-lg font-semibold tracking-tight text-ink">
-                12-week study heatmap
+              <p className="label">Activity Log</p>
+              <h2 id="heatmap-heading" className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+                12-Week Heatmap
               </h2>
-              <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+              <p className="mt-0.5 font-mono text-[11px] text-[#90a299] tabular-nums">
                 {heatmap.totalRevisions} revisions logged across 84 days
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-ink-muted" aria-hidden="true">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#90a299]" aria-hidden="true">
               <span>Less</span>
               {[0, 1, 2, 4, 6].map((lvl) => (
                 <span
                   key={lvl}
-                  className="size-3 rounded-[3px] border border-black/[0.04]"
+                  className="size-3 border border-[#223029]"
                   style={{ backgroundColor: getHeatColor(lvl) }}
                 />
               ))}
@@ -416,8 +417,8 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                           onClick={() => setSelectedDay({ date: day.date, count: day.count })}
                           style={{ backgroundColor: getHeatColor(day.count) }}
                           className={cn(
-                            'aspect-square w-full rounded-[4px] border border-black/[0.04] transition-transform hover:scale-110 focus-visible:scale-110',
-                            isSelected && 'ring-2 ring-[var(--focus-ring)]',
+                            'aspect-square w-full border border-[#223029] transition-transform hover:scale-110 focus-visible:scale-110',
+                            isSelected && 'ring-2 ring-[#fd9432]',
                           )}
                         />
                       )
@@ -427,16 +428,16 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
               </div>
             </div>
 
-            <div className="mt-4 flex min-h-[28px] items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-muted tabular-nums">
+            <div className="mt-4 flex min-h-[28px] items-center justify-between gap-2 border-t border-[#223029] pt-3 font-mono text-[11px] text-[#90a299] tabular-nums">
               {selectedDay ? (
                 <span>
-                  <strong className="font-semibold text-ink">
+                  <strong className="font-bold text-[#3dfc8a]">
                     {formatShortDate(selectedDay.date, true)}
                   </strong>{' '}
                   · {selectedDay.count} {selectedDay.count === 1 ? 'revision' : 'revisions'}
                 </span>
               ) : (
-                <span>Tap or hover any square to inspect a day</span>
+                <span>&gt; tap or hover any square to inspect a day</span>
               )}
               <span>Longest streak: {heatmap.longestStreak}d</span>
             </div>
@@ -445,39 +446,47 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
       </div>
 
       {/* Subject-by-Subject Ranking */}
-      <section aria-labelledby="ranking-heading" className="glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="mb-4 flex items-baseline justify-between gap-2 border-b border-line pb-3">
-          <h2 id="ranking-heading" className="font-display text-lg font-semibold tracking-tight text-ink">
-            By subject
-          </h2>
-          <span className="text-xs font-medium text-ink-muted">Sorted high to low</span>
+      <section aria-labelledby="ranking-heading" className="hud p-5 sm:p-6">
+        <div className="mb-4 flex items-baseline justify-between gap-2 border-b border-[#223029] pb-3">
+          <div>
+            <p className="label">Leaderboard</p>
+            <h2 id="ranking-heading" className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              By Subject
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[#90a299]">
+            Sorted high to low
+          </span>
         </div>
 
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-[#223029]">
           {sortedSubjects.map(({ subject, progress, accent }, idx) => (
             <li key={subject.id}>
               <button
                 type="button"
                 onClick={() => onOpenSubject(subject.id)}
-                className="btn-press group flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg px-1 py-3 text-left transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-center sm:gap-4 sm:px-2"
+                className="btn-press group flex min-h-[54px] w-full flex-col justify-center gap-2 px-1 py-3 text-left transition-colors hover:bg-[#141d1a]/70 sm:flex-row sm:items-center sm:gap-4 sm:px-2"
               >
-                <div className="flex w-full items-center justify-between sm:w-[210px] sm:shrink-0">
-                  <span className="flex min-w-0 items-center gap-2">
+                <div className="flex w-full items-center justify-between sm:w-[230px] sm:shrink-0">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="font-mono text-[11px] font-bold text-[#fd9432] tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
                     <span
                       aria-hidden="true"
                       className="size-2 shrink-0 rounded-full"
                       style={{ backgroundColor: accent }}
                     />
-                    <span className="truncate text-sm font-medium text-ink group-hover:underline group-hover:underline-offset-2">
+                    <span className="truncate font-display text-sm font-bold uppercase tracking-[0.04em] text-[#e6f0ea] group-hover:text-[#3dfc8a]">
                       {subject.name}
                     </span>
                   </span>
-                  <span className="text-xs text-ink-muted sm:hidden">
-                    Sem {subject.semester}
+                  <span className="font-mono text-[10px] text-[#90a299] sm:hidden">
+                    S{subject.semester}
                   </span>
                 </div>
 
-                <div className="h-2 w-full shrink-0 overflow-hidden rounded-full bg-track sm:flex-1 sm:shrink">
+                <div className="h-2 w-full shrink-0 overflow-hidden border border-[#223029] bg-[#080c0a] sm:flex-1 sm:shrink">
                   <motion.div
                     initial={prefersReducedMotion ? false : { scaleX: 0 }}
                     animate={{ scaleX: progress.examReadyPercent / 100 }}
@@ -491,19 +500,19 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
                           }
                     }
                     style={{ backgroundColor: accent }}
-                    className="h-full w-full origin-left rounded-full"
+                    className="h-full w-full origin-left"
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-3 text-xs tabular-nums sm:w-[132px] sm:shrink-0 sm:justify-end">
-                  <span className="font-semibold text-ink">
+                <div className="flex items-center justify-between gap-3 font-mono text-xs tabular-nums sm:w-[138px] sm:shrink-0 sm:justify-end">
+                  <span className="font-bold text-[#3dfc8a]">
                     {progress.examReadyPercent}%
                   </span>
-                  <span className="text-ink-muted">
+                  <span className="text-[#90a299]">
                     {progress.studiedUnits}/{progress.unitCount}
                   </span>
                   <ArrowRight
-                    className="hidden size-3.5 text-ink-muted/60 transition-transform group-hover:translate-x-0.5 group-hover:text-ink sm:inline"
+                    className="hidden size-3.5 text-[#90a299] transition-transform group-hover:translate-x-0.5 group-hover:text-[#3dfc8a] sm:inline"
                     aria-hidden="true"
                   />
                 </div>

@@ -66,30 +66,29 @@ export function RecoveryView({ error }: RecoveryViewProps) {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="glass-surface relative overflow-hidden rounded-2xl p-6 sm:p-8"
+        className="hud hud-flag scan p-6 sm:p-8"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-ink" />
-
-        <div className="flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-subtle text-ink">
+        <div className="relative z-10 flex items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center border border-[#fd9432]/60 bg-[#080c0a] text-[#fd9432]">
             <ShieldAlert className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink text-balance">
+            <p className="label-flag">Recovery Protocol</p>
+            <h1 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.04em] text-[#e6f0ea] text-balance">
               Saved data could not be loaded
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted text-pretty">
+            <p className="mt-2 font-mono text-xs leading-relaxed text-[#90a299] text-pretty">
               {error.message}
             </p>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2.5">
+        <div className="relative z-10 mt-6 flex flex-col gap-2.5">
           {error.rawContent !== null && (
             <button
               type="button"
               onClick={handleDownloadRaw}
-              className="btn-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-[0_2px_6px_rgba(17,19,24,0.16)] hover:opacity-92"
+              className="btn-primary min-h-[44px] w-full"
             >
               <Download className="size-4" aria-hidden="true" />
               Download raw saved data
@@ -106,7 +105,7 @@ export function RecoveryView({ error }: RecoveryViewProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="btn-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+            className="btn-ghost min-h-[44px] w-full"
           >
             <Upload className="size-4" aria-hidden="true" />
             Import a valid JSON backup
@@ -115,7 +114,7 @@ export function RecoveryView({ error }: RecoveryViewProps) {
           <button
             type="button"
             onClick={() => setResetOpen(true)}
-            className="btn-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line bg-surface-subtle/60 px-4 text-sm font-medium text-ink-muted hover:border-line-strong hover:text-ink"
+            className="btn-danger-hud min-h-[44px] w-full"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             Reset and replace saved data
@@ -130,7 +129,7 @@ export function RecoveryView({ error }: RecoveryViewProps) {
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[var(--exam-urgent)]"
+              className="relative z-10 mt-4 border border-[#ff4d5a]/60 bg-[#150d0e] px-3.5 py-2.5 font-mono text-xs text-[#ff8e96]"
             >
               {importError}
             </motion.p>
@@ -144,16 +143,16 @@ export function RecoveryView({ error }: RecoveryViewProps) {
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="mt-4 rounded-xl border border-line-strong bg-surface-subtle/60 p-4"
+              className="relative z-10 mt-4 border border-[#3dfc8a]/50 bg-[#080c0a] p-4"
             >
-              <p className="text-sm font-medium text-ink">
+              <p className="font-mono text-xs text-[#3dfc8a]">
                 Valid backup: {pendingImport.summary.subjects} subjects,{' '}
                 {pendingImport.summary.totalTicks} ticks.
               </p>
               <button
                 type="button"
                 onClick={() => replaceAllData(pendingImport.data)}
-                className="btn-press mt-3 min-h-[44px] w-full rounded-xl bg-ink px-4 text-sm font-medium text-white hover:opacity-92"
+                className="btn-primary mt-3 min-h-[44px] w-full"
               >
                 Restore &ldquo;{pendingImport.fileName}&rdquo;
               </button>

@@ -12,7 +12,7 @@ import {
 import { getUnitRevisionSchedule } from '../lib/revision-schedule'
 import { playTickSound, playUnlockChime } from '../lib/sound'
 import { buildStudyChecklistCsv, downloadTextFile } from '../lib/study-stats'
-import { getSubjectAccent, getSubjectSurfaceTint } from '../lib/subject-colors'
+import { getSubjectAccent } from '../lib/subject-colors'
 import { useTrackerStore } from '../store/useTrackerStore'
 import {
   RING_COLORS,
@@ -53,7 +53,7 @@ function getTickColor(col: TickColumn, subjectAccent: string): {
   if (col === 'studied' || col === 'pyqs') {
     return {
       bg: subjectAccent,
-      checkColor: '#FFFFFF',
+      checkColor: '#060907',
       border: subjectAccent,
     }
   }
@@ -133,15 +133,15 @@ function TickCell({
       aria-pressed={checked}
       title={locked ? `Tick ${reqLabel} first to unlock ${colLabel}` : undefined}
       className={cn(
-        'btn-press relative inline-flex items-center justify-center rounded-xl transition-colors',
+        'btn-press relative inline-flex items-center justify-center transition-colors',
         compactLabel
-          ? 'min-h-[52px] w-full flex-col gap-1 border border-line bg-surface-subtle/45 px-1.5 py-1.5'
+          ? 'min-h-[52px] w-full flex-col gap-1 border border-[#223029] bg-[#080c0a] px-1.5 py-1.5'
           : 'size-[44px]',
         locked
-          ? 'opacity-70'
+          ? 'opacity-65'
           : compactLabel
-            ? 'hover:border-line-strong hover:bg-surface-subtle'
-            : 'hover:bg-surface-subtle',
+            ? 'hover:border-[#3dfc8a]/60 hover:bg-[#141d1a]'
+            : 'hover:bg-[#141d1a]',
       )}
     >
       {compactLabel && (
@@ -170,8 +170,8 @@ function TickCell({
                 }
           }
           className={cn(
-            'relative flex size-8 items-center justify-center overflow-hidden rounded-lg transition-shadow duration-300',
-            checked ? 'border border-transparent' : 'border-2 bg-surface',
+            'relative flex size-8 items-center justify-center overflow-hidden transition-shadow duration-300',
+            checked ? 'border border-transparent' : 'border-2 bg-[#080c0a]',
             justUnlocked && !prefersReducedMotion && 'unlock-shake',
           )}
         >
@@ -289,7 +289,7 @@ function EditableUnitName({
             onStopEdit()
           }
         }}
-        className="min-h-[44px] w-full min-w-[110px] rounded-xl border border-line-strong bg-surface-subtle px-3 text-sm font-medium text-ink"
+        className="field min-h-[44px] w-full min-w-[110px] px-3 text-sm font-medium"
       />
     )
   }
@@ -302,7 +302,7 @@ function EditableUnitName({
         onStartEdit()
       }}
       title="Tap to rename unit"
-      className="btn-press flex min-h-[44px] w-full items-center rounded-xl px-2 text-left text-sm font-semibold leading-snug text-ink hover:bg-surface-subtle"
+      className="btn-press flex min-h-[44px] w-full items-center px-2 text-left text-sm font-semibold leading-snug text-[#e6f0ea] hover:bg-[#141d1a] hover:text-[#3dfc8a]"
     >
       <span className="line-clamp-2 break-words [overflow-wrap:anywhere]">
         {name}
@@ -315,7 +315,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
   const firstExamDate = useTrackerStore((s) => s.firstExamDate)
-  const theme = 'light' as const
+  const theme = 'dark' as const
   const toggleTick = useTrackerStore((s) => s.toggleTick)
   const markUnitRevisedNow = useTrackerStore((s) => s.markUnitRevisedNow)
   const updateRevisionEventTimestamp = useTrackerStore((s) => s.updateRevisionEventTimestamp)
@@ -415,15 +415,14 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
     )
   }
 
-  const accent = getSubjectAccent(subject.id, theme)
-  const tint = getSubjectSurfaceTint(subject.id, theme)
+  const accent = getSubjectAccent(subject.id, 'dark')
   const daysUntilExam = getSubjectDaysUntilExam(subject, today)
   const isUrgent = isSubjectExamUrgent(subject, today)
   const activeConfettiNonce =
     sweepEvent && sweepEvent.subjectId === subject.id ? sweepEvent.nonce : 0
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 pb-16 pt-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1200px] px-4 pb-20 pt-5 sm:px-6 lg:px-8">
       <ConfettiBurst
         nonce={activeConfettiNonce}
         accentColor={accent}
@@ -434,13 +433,13 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         type="button"
         whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
         onClick={onBack}
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl pr-3 text-sm font-semibold text-ink-muted hover:text-ink"
+        className="inline-flex min-h-[44px] items-center gap-2 pr-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#90a299] transition-colors hover:text-[#3dfc8a]"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Home
       </motion.button>
 
-      {/* Calm Subject Header */}
+      {/* Dexter HUD Subject Header */}
       <motion.section
         initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -449,13 +448,8 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             ? { duration: 0 }
             : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
         }
-        className="glass-surface relative mt-2 overflow-hidden rounded-2xl p-5 sm:p-6"
+        className="hud hud-neon mt-2 p-5 sm:p-6"
       >
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px]"
-          style={{ backgroundColor: accent }}
-        />
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="group flex min-w-0 items-start gap-4">
             <motion.div
@@ -465,18 +459,18 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                   ? { duration: 0 }
                   : { type: 'spring', stiffness: 360, damping: 32 }
               }
-              className="size-12 shrink-0 overflow-hidden rounded-xl border border-line sm:size-14"
-              style={{ backgroundColor: tint }}
+              className="size-14 shrink-0 overflow-hidden border bg-[#080c0a] sm:size-16"
+              style={{ borderColor: `color-mix(in srgb, ${accent} 55%, #223029)` }}
             >
-              <SubjectArtwork3D subjectId={subject.id} theme={theme} />
+              <SubjectArtwork3D subjectId={subject.id} theme="dark" />
             </motion.div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-ink-muted">
+              <p className="label">
                 Semester {subject.semester}
                 {!subject.inEndSems && ' · Off end-sems'}
                 {isUrgent && daysUntilExam !== null && (
-                  <span className="ml-2 font-semibold text-[var(--exam-urgent)] tabular-nums">
+                  <span className="ml-2 text-[#ff6b76] tabular-nums">
                     {daysUntilExam === 0
                       ? 'Exam today'
                       : daysUntilExam === 1
@@ -486,18 +480,18 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 )}
               </p>
 
-              <h1 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                {subject.name}
+              <h1 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-3xl">
+                {subject.name}<span className="text-[#3dfc8a]">.</span>
               </h1>
 
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <div className="flex items-baseline gap-1 tabular-nums">
+                <div className="flex items-baseline gap-1.5 tabular-nums">
                   <RollingNumber
                     value={progress.examReadyPercent}
                     suffix="%"
-                    className="font-numeric text-2xl font-semibold leading-none text-ink"
+                    className="font-mono text-2xl font-bold leading-none text-[#3dfc8a]"
                   />
-                  <span className="text-xs text-ink-muted">
+                  <span className="font-mono text-xs text-[#90a299]">
                     ready · {progress.examReadyDone}/{progress.examReadyTotal} done
                   </span>
                 </div>
@@ -508,7 +502,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress.examReadyPercent}
-                  className="h-1.5 min-w-[120px] max-w-[220px] flex-1 overflow-hidden rounded-full bg-track"
+                  className="h-2 min-w-[120px] max-w-[240px] flex-1 overflow-hidden border border-[#223029] bg-[#080c0a]"
                 >
                   <motion.div
                     initial={prefersReducedMotion ? false : { scaleX: 0 }}
@@ -518,7 +512,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         ? { duration: 0 }
                         : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
                     }
-                    className="h-full w-full origin-left rounded-full"
+                    className="h-full w-full origin-left"
                     style={{ backgroundColor: accent }}
                   />
                 </div>
@@ -530,7 +524,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             <div className="flex flex-wrap items-center gap-2">
               <label
                 htmlFor={examDateInputId}
-                className="text-xs font-medium text-ink-muted"
+                className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#90a299]"
               >
                 Exam date
               </label>
@@ -544,7 +538,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 subject.inEndSems &&
                 daysUntilExam !== null &&
                 !isUrgent && (
-                  <span className="text-xs text-ink-muted tabular-nums">
+                  <span className="font-mono text-xs text-[#90a299] tabular-nums">
                     {daysUntilExam < 0
                       ? `${Math.abs(daysUntilExam)}d ago`
                       : `in ${daysUntilExam}d`}
@@ -555,7 +549,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             <div className="flex items-center gap-2">
               <label
                 htmlFor={switchId}
-                className="cursor-pointer text-xs font-medium text-ink-muted"
+                className="cursor-pointer font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#90a299]"
               >
                 In end-sems
               </label>
@@ -567,12 +561,14 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 onClick={() =>
                   setSubjectInEndSems(subject.id, !subject.inEndSems)
                 }
-                className="btn-press inline-flex min-h-[44px] min-w-[48px] items-center justify-center rounded-full"
+                className="btn-press inline-flex min-h-[44px] min-w-[48px] items-center justify-center"
               >
                 <span
                   className={cn(
-                    'relative flex h-6 w-11 items-center rounded-full p-0.5 transition-colors',
-                    subject.inEndSems ? 'bg-ink' : 'bg-line-strong',
+                    'relative flex h-6 w-11 items-center border p-0.5 transition-colors',
+                    subject.inEndSems
+                      ? 'border-[#3dfc8a] bg-[#3dfc8a]/20'
+                      : 'border-[#385046] bg-[#080c0a]',
                   )}
                   aria-hidden="true"
                 >
@@ -584,10 +580,10 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         : { type: 'spring', stiffness: 520, damping: 32 }
                     }
                     className={cn(
-                      'size-5 rounded-full shadow-xs',
+                      'size-4',
                       subject.inEndSems
-                        ? 'ml-auto bg-[var(--ink-inverse)]'
-                        : 'mr-auto bg-white',
+                        ? 'ml-auto bg-[#3dfc8a]'
+                        : 'mr-auto bg-[#90a299]',
                     )}
                   />
                 </span>
@@ -607,19 +603,19 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, x: [0, -4, 4, -2, 0] }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-surface mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink"
+            className="hud hud-sm hud-flag mt-4 flex items-center gap-2 px-4 py-2.5 font-mono text-xs text-[#fd9432]"
           >
-            <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            <Lock className="size-4 shrink-0" aria-hidden="true" />
             <span>{lockNotice}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Units section */}
-      <section className="mt-5" aria-label={`${subject.name} units`}>
+      <section className="mt-6" aria-label={`${subject.name} units`}>
         {subject.units.length > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-subtle p-0.5" role="group" aria-label="Filter units">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1 border border-[#223029] bg-[#080c0a] p-1" role="group" aria-label="Filter units">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -635,10 +631,10 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     type="button"
                     onClick={() => setUnitFilter(f.id)}
                     className={cn(
-                      'relative min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors',
+                      'relative min-h-[34px] whitespace-nowrap px-2 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors sm:px-3 sm:text-[11px]',
                       active
-                        ? 'text-white'
-                        : 'text-ink-muted hover:text-ink',
+                        ? 'text-[#060907]'
+                        : 'text-[#90a299] hover:text-[#e6f0ea]',
                     )}
                   >
                     {active && (
@@ -649,7 +645,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                             ? { duration: 0 }
                             : { type: 'spring', stiffness: 460, damping: 34 }
                         }
-                        className="absolute inset-0 rounded-lg bg-ink shadow-xs"
+                        className="absolute inset-0 bg-[#3dfc8a]"
                         aria-hidden="true"
                       />
                     )}
@@ -665,7 +661,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                 const csv = buildStudyChecklistCsv([subject], nowMs)
                 downloadTextFile(csv, `${subject.id}-checklist-${today}.csv`, 'text/csv;charset=utf-8')
               }}
-              className="btn-press inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink-muted hover:border-line-strong hover:text-ink"
+              className="btn-ghost min-h-[38px] px-3 py-1.5 text-[11px]"
             >
               <Download className="size-3.5" aria-hidden="true" />
               Export CSV
@@ -674,19 +670,19 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
         )}
 
         {subject.units.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-ink-muted shadow-[var(--card-shadow)]">
-            No units yet. Add a unit below to start tracking.
+          <div className="hud hud-sm px-6 py-12 text-center font-mono text-xs text-[#90a299]">
+            &gt; no units yet. add a unit below to start tracking.
           </div>
         ) : filteredUnits.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-ink-muted">
-            No units match this filter.
+          <div className="hud hud-sm px-6 py-10 text-center font-mono text-xs text-[#90a299]">
+            &gt; no units match this filter.
           </div>
         ) : isDesktop ? (
           /* DESKTOP / TABLET TABLE (md+) */
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-[var(--card-shadow)]">
+          <div className="hud hud-sm overflow-x-auto">
             <table className="w-full table-auto border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-line bg-surface-subtle/80 text-xs font-semibold text-ink">
+                <tr className="border-b border-[#223029] bg-[#141d1a] font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299]">
                   <th scope="col" className="w-[240px] max-w-[260px] px-4 py-3 text-left">
                     Unit
                   </th>
@@ -699,7 +695,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                       <span className="inline-flex flex-col items-center gap-1">
                         <span>{TICK_COLUMN_LABELS[col]}</span>
                         <span
-                          className="h-1 w-7 rounded-full"
+                          className="h-[3px] w-7"
                           style={{
                             backgroundColor:
                               col === 'studied' || col === 'pyqs'
@@ -725,7 +721,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-[#223029]">
                 {filteredUnits.map((unit, idx) => {
                   const isHighlighted = activeHighlightUnitId === unit.id
                   const schedule = getUnitRevisionSchedule(
@@ -750,8 +746,8 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         else rowRefs.current.delete(unit.id)
                       }}
                       className={cn(
-                        'transition-colors hover:bg-surface-subtle/40',
-                        isHighlighted && 'bg-surface-subtle/80',
+                        'transition-colors hover:bg-[#141d1a]/70',
+                        isHighlighted && 'bg-[#141d1a] ring-1 ring-inset ring-[#3dfc8a]',
                       )}
                     >
                       <td className="max-w-[260px] px-2 py-2">
@@ -821,17 +817,19 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                               type="button"
                               onClick={() => setCurveUnitId(unit.id)}
                               aria-label={`View forgetting curve for ${unit.name} (${retLabel})`}
-                              className="btn-press inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-line bg-surface-subtle/60 px-2.5 text-xs font-semibold text-ink tabular-nums hover:border-line-strong"
+                              className="btn-press inline-flex min-h-[36px] items-center gap-1.5 border border-[#223029] bg-[#080c0a] px-2.5 font-mono text-xs font-semibold text-[#e6f0ea] tabular-nums hover:border-[#3dfc8a]"
                             >
                               <Activity
                                 className="size-3.5"
                                 style={{
                                   color:
                                     m.tier === 'critical'
-                                      ? '#EF4444'
+                                      ? '#ff4d5a'
                                       : m.tier === 'due-soon'
-                                        ? '#F59E0B'
-                                        : accent,
+                                        ? '#fd9432'
+                                        : m.tier === 'safe'
+                                          ? '#3dfc8a'
+                                          : '#6b7d74',
                                 }}
                                 aria-hidden="true"
                               />
@@ -841,17 +839,17 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         })()}
                       </td>
 
-                      <td className="px-3 py-2 align-middle text-sm font-medium tabular-nums">
+                      <td className="px-3 py-2 align-middle font-mono text-xs font-medium tabular-nums">
                         {(() => {
                           const next = getNextRevisionDisplay(unit, nowMs)
                           return (
                             <span
                               className={cn(
                                 next.isDone
-                                  ? 'badge-done-text font-semibold text-[#126038]'
+                                  ? 'badge-done-text font-semibold text-[#3dfc8a]'
                                   : next.isOverdue
-                                    ? 'font-semibold text-[var(--exam-urgent)]'
-                                    : 'text-ink',
+                                    ? 'font-semibold text-[#ff6b76]'
+                                    : 'text-[#e6f0ea]',
                               )}
                             >
                               {next.label}
@@ -900,8 +898,8 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     else rowRefs.current.delete(unit.id)
                   }}
                   className={cn(
-                    'glass-surface relative overflow-hidden rounded-2xl p-3.5',
-                    isHighlighted && 'ring-2 ring-[var(--focus-ring)]',
+                    'hud hud-sm relative overflow-hidden p-3.5',
+                    isHighlighted && 'hud-neon',
                   )}
                 >
                   <span
@@ -940,19 +938,36 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                         type="button"
                         onClick={() => setCurveUnitId(unit.id)}
                         aria-label={`View forgetting curve for ${unit.name}`}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-line bg-surface-subtle/65 px-2 text-[11px] font-semibold text-ink tabular-nums"
+                        className="inline-flex min-h-[32px] items-center gap-1 border border-[#223029] bg-[#080c0a] px-2 font-mono text-[11px] font-semibold text-[#e6f0ea] tabular-nums hover:border-[#3dfc8a]"
                       >
-                        <Activity className="size-3" aria-hidden="true" />
-                        <span>
-                          {formatRetentionPercent(
-                            getUnitRetentionMetrics(unit, nowMs).retentionPercent,
-                            unit.studied,
-                          )}
-                        </span>
+                        {(() => {
+                          const m = getUnitRetentionMetrics(unit, nowMs)
+                          return (
+                            <>
+                              <Activity
+                                className="size-3"
+                                style={{
+                                  color:
+                                    m.tier === 'critical'
+                                      ? '#ff4d5a'
+                                      : m.tier === 'due-soon'
+                                        ? '#fd9432'
+                                        : m.tier === 'safe'
+                                          ? '#3dfc8a'
+                                          : '#6b7d74',
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {formatRetentionPercent(m.retentionPercent, unit.studied)}
+                              </span>
+                            </>
+                          )
+                        })()}
                       </button>
                     </div>
-                    <span className="font-medium text-ink-muted tabular-nums">
-                      Next revision:{' '}
+                    <span className="font-mono text-[11px] text-[#90a299] tabular-nums">
+                      Next:{' '}
                       {(() => {
                         const next = getNextRevisionDisplay(unit, nowMs)
                         return (
@@ -960,10 +975,10 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                             className={cn(
                               'font-semibold',
                               next.isDone
-                                ? 'badge-done-text text-[#126038]'
+                                ? 'badge-done-text text-[#3dfc8a]'
                                 : next.isOverdue
-                                  ? 'text-[var(--exam-urgent)]'
-                                  : 'text-ink',
+                                  ? 'text-[#ff6b76]'
+                                  : 'text-[#e6f0ea]',
                             )}
                           >
                             {next.label}
@@ -1004,7 +1019,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
               const id = addUnit(subject.id)
               if (id) setEditingUnitId(id)
             }}
-            className="glass-surface inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink hover:border-line-strong"
+            className="btn-ghost min-h-[44px]"
           >
             <Plus className="size-4" aria-hidden="true" />
             Add unit

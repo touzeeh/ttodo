@@ -86,12 +86,12 @@ function RouteSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading view"
-      className="mx-auto max-w-[1120px] space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+      className="mx-auto max-w-[1200px] space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8"
     >
-      <div className="glass-surface h-32 w-full animate-pulse rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="hud h-36 w-full animate-pulse" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="glass-surface h-36 animate-pulse rounded-2xl" />
+          <div key={i} className="hud hud-sm h-40 animate-pulse" />
         ))}
       </div>
     </div>
@@ -436,7 +436,7 @@ export default function App() {
         <div className="relative flex min-h-dvh flex-col text-ink">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-[#3dfc8a] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:uppercase focus:tracking-wider focus:text-[#060907]"
           >
             Skip to main content
           </a>
@@ -459,15 +459,15 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink"
+                className="border-b border-[#ff4d5a]/50 bg-[#150d0e] px-4 py-2 font-mono text-xs text-[#ff8e96]"
               >
-                <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3">
+                <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3">
                   <span>{saveError}</span>
                   <button
                     type="button"
                     onClick={dismissSaveError}
                     aria-label="Dismiss save warning"
-                    className="btn-press inline-flex size-[40px] shrink-0 items-center justify-center rounded-lg hover:bg-surface"
+                    className="btn-press inline-flex size-[40px] shrink-0 items-center justify-center hover:text-[#e6f0ea]"
                   >
                     <X className="size-4" aria-hidden="true" />
                   </button>

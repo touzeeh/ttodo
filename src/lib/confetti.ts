@@ -32,7 +32,7 @@ export function burstConfettiFromElement(
     scalar: 0.85,
     ticks: 90,
     origin,
-    colors: [accentColor, '#5B9BEF', '#8B2FD0', '#16A34A', '#F59E0B'],
+    colors: [accentColor, '#3dfc8a', '#fd9432', '#e6f0ea', '#1f8a4c'],
     disableForReducedMotion: true,
     zIndex: 60,
   })
@@ -47,7 +47,7 @@ export function burstCelebration(accentColor: string): void {
     decay: 0.9,
     scalar: 0.95,
     origin: { x: 0.5, y: 0.28 },
-    colors: [accentColor, '#2F6FD6', '#5A4BD1', '#16A34A', '#F59E0B'],
+    colors: [accentColor, '#3dfc8a', '#fd9432', '#e6f0ea', '#1f8a4c'],
     disableForReducedMotion: true,
     zIndex: 60,
   })

@@ -284,32 +284,32 @@ export function DataView({
   }
 
   return (
-    <div className="mx-auto max-w-[1120px] space-y-6 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+    <div className="mx-auto max-w-[1200px] space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
       {/* Header Card */}
-      <section className="glass-surface relative overflow-hidden rounded-2xl p-5 sm:p-6">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-ink" />
+      <section className="hud hud-neon p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Data &amp; Timetable
+            <p className="label">Storage · Sync · Timetable</p>
+            <h1 className="mt-1 font-display text-3xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-4xl">
+              Data<span className="text-[#3dfc8a]">.</span>
             </h1>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 font-mono text-xs text-[#90a299]">
               Autosave, cloud sync, recovery snapshots, exam timetable, and exports.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-subtle px-2.5 py-1 font-medium text-ink">
-              <Database className="size-3.5 text-ink-muted" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+            <span className="inline-flex items-center gap-1.5 border border-[#223029] bg-[#080c0a] px-2.5 py-1.5 font-semibold text-[#e6f0ea]">
+              <Database className="size-3.5 text-[#fd9432]" aria-hidden="true" />
               Schema v{SCHEMA_VERSION}
             </span>
             {saveError ? (
-              <span role="alert" className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 font-medium text-[var(--exam-urgent)]">
+              <span role="alert" className="inline-flex items-center gap-1.5 border border-[#ff4d5a]/60 bg-[#150d0e] px-2.5 py-1.5 font-semibold text-[#ff8e96]">
                 <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
                 Save failed — export a backup
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1 font-medium text-ink">
-                <CheckCircle2 className="size-3.5 text-[var(--status-done-fg)]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 border border-[#3dfc8a]/50 bg-[#0b1f15] px-2.5 py-1.5 font-semibold text-[#3dfc8a]">
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 {lastSavedLabel}
               </span>
             )}
@@ -318,34 +318,35 @@ export function DataView({
       </section>
 
       {/* Account & Cloud Sync Card */}
-      <section className="glass-surface rounded-2xl p-5 sm:p-6">
+      <section className="hud p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
-              Account &amp; cloud sync
+            <p className="label">Supabase Sync</p>
+            <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              Account &amp; Cloud Sync
             </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-0.5 font-mono text-xs text-[#90a299]">
               {userEmail
                 ? 'Your subjects, ticks, notes, and forgetting curves sync automatically via Supabase.'
                 : 'Sign in once on any browser to back up and restore all your progress automatically.'}
             </p>
           </div>
           {userEmail && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5 border border-[#223029] bg-[#080c0a] px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-[#e6f0ea]">
               {cloudStatus === 'syncing' ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin text-ink-muted" aria-hidden="true" />
+                  <Loader2 className="size-3.5 animate-spin text-[#fd9432]" aria-hidden="true" />
                   <span>Syncing...</span>
                 </>
               ) : cloudStatus === 'error' ? (
                 <>
-                  <CloudOff className="size-3.5 text-[var(--exam-urgent)]" aria-hidden="true" />
-                  <span className="text-[var(--exam-urgent)]">Sync error</span>
+                  <CloudOff className="size-3.5 text-[#ff4d5a]" aria-hidden="true" />
+                  <span className="text-[#ff6b76]">Sync error</span>
                 </>
               ) : (
                 <>
-                  <Cloud className="size-3.5 text-[var(--status-done-fg)]" aria-hidden="true" />
-                  <span>Synced</span>
+                  <Cloud className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
+                  <span className="text-[#3dfc8a]">Synced</span>
                 </>
               )}
             </span>
@@ -353,10 +354,10 @@ export function DataView({
         </div>
 
         {userEmail ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#223029] bg-[#080c0a] px-4 py-3">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-ink">{userEmail}</p>
-              <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+              <p className="truncate font-mono text-sm font-semibold text-[#e6f0ea]">{userEmail}</p>
+              <p className="mt-0.5 font-mono text-[11px] text-[#90a299] tabular-nums">
                 {cloudError
                   ? cloudError
                   : lastSyncedAt
@@ -369,7 +370,7 @@ export function DataView({
                 <button
                   type="button"
                   onClick={() => onNavigate('/profile')}
-                  className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-xs font-medium text-ink hover:bg-surface-subtle"
+                  className="btn-ghost min-h-[38px] px-3 py-1.5 text-[11px]"
                 >
                   <User className="size-3.5" aria-hidden="true" />
                   Profile
@@ -380,7 +381,7 @@ export function DataView({
                   type="button"
                   onClick={onSyncNow}
                   disabled={cloudStatus === 'syncing'}
-                  className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+                  className="btn-ghost min-h-[38px] px-3 py-1.5 text-[11px] disabled:opacity-60"
                 >
                   <RefreshCw className={`size-3.5 ${cloudStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden="true" />
                   Sync now
@@ -390,7 +391,7 @@ export function DataView({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-xs font-medium text-ink hover:bg-red-50 hover:text-[var(--exam-urgent)]"
+                  className="btn-danger-hud min-h-[38px] px-3 py-1.5 text-[11px]"
                 >
                   <LogOut className="size-3.5" aria-hidden="true" />
                   Sign out
@@ -399,11 +400,11 @@ export function DataView({
             </div>
           </div>
         ) : (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={() => onNavigate?.('/login')}
-              className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-[0_2px_6px_rgba(17,19,24,0.16)] hover:opacity-92"
+              className="btn-primary min-h-[42px]"
             >
               <Cloud className="size-4" aria-hidden="true" />
               Sign in
@@ -411,14 +412,14 @@ export function DataView({
             <button
               type="button"
               onClick={() => onNavigate?.('/signup')}
-              className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+              className="btn-ghost min-h-[42px]"
             >
               Create account
             </button>
             <button
               type="button"
               onClick={() => onNavigate?.('/profile')}
-              className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line bg-surface-subtle px-4 text-sm font-medium text-ink hover:border-line-strong"
+              className="btn-flag min-h-[42px]"
             >
               <User className="size-4" aria-hidden="true" />
               Profile
@@ -428,38 +429,38 @@ export function DataView({
 
         {userEmail && userId && (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-line bg-white p-4">
+            <div className="border border-[#223029] bg-[#080c0a] p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <History className="size-3.5 text-ink-muted" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#e6f0ea]">
+                  <History className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
                   Cloud snapshots
                 </span>
                 <button
                   type="button"
                   disabled={snapshotBusy}
                   onClick={() => void handleSaveSnapshot()}
-                  className="btn-press inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-line-strong bg-surface-subtle px-2.5 text-[11px] font-medium text-ink hover:bg-track disabled:opacity-55"
+                  className="btn-ghost min-h-[32px] px-2.5 py-1 text-[10px] disabled:opacity-55"
                 >
                   <Save className="size-3" aria-hidden="true" />
                   Save snapshot
                 </button>
               </div>
               {cloudNotice && (
-                <p className="mt-2 text-[11px] font-medium text-ink-muted" role="status">
+                <p className="mt-2 font-mono text-[11px] text-[#3dfc8a]" role="status">
                   {cloudNotice}
                 </p>
               )}
               {snapshots.length === 0 ? (
-                <p className="mt-2.5 text-xs text-ink-muted">
+                <p className="mt-2.5 font-mono text-xs text-[#90a299]">
                   Save a snapshot anytime to roll back from any device.
                 </p>
               ) : (
-                <ul className="mt-2.5 divide-y divide-line">
+                <ul className="mt-2.5 divide-y divide-[#223029]">
                   {snapshots.map((snap) => (
-                    <li key={snap.id} className="flex items-center justify-between gap-2 py-2 text-xs tabular-nums">
+                    <li key={snap.id} className="flex items-center justify-between gap-2 py-2 font-mono text-xs tabular-nums">
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-ink">{snap.label}</p>
-                        <p className="text-[11px] text-ink-muted">
+                        <p className="truncate font-semibold text-[#e6f0ea]">{snap.label}</p>
+                        <p className="text-[11px] text-[#90a299]">
                           {snap.studied_units} studied · {snap.total_ticks} ticks
                         </p>
                       </div>
@@ -468,7 +469,7 @@ export function DataView({
                           type="button"
                           disabled={snapshotBusy}
                           onClick={() => void handleRestoreSnapshot(snap)}
-                          className="btn-press min-h-[28px] rounded-md border border-line px-2 text-[11px] font-medium text-ink hover:bg-surface-subtle"
+                          className="btn-press min-h-[28px] border border-[#223029] bg-[#0d1412] px-2 text-[10px] font-semibold uppercase text-[#3dfc8a] hover:border-[#3dfc8a]"
                         >
                           Restore
                         </button>
@@ -476,7 +477,7 @@ export function DataView({
                           type="button"
                           aria-label={`Delete snapshot ${snap.label}`}
                           onClick={() => void handleDeleteSnapshot(snap.id)}
-                          className="btn-press inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-red-50 hover:text-[var(--exam-urgent)]"
+                          className="btn-press inline-flex size-7 items-center justify-center text-[#90a299] hover:text-[#ff6b76]"
                         >
                           <Trash2 className="size-3" aria-hidden="true" />
                         </button>
@@ -487,30 +488,30 @@ export function DataView({
               )}
             </div>
 
-            <div className="rounded-xl border border-line bg-white p-4">
+            <div className="border border-[#223029] bg-[#080c0a] p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <Timer className="size-3.5 text-ink-muted" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#e6f0ea]">
+                  <Timer className="size-3.5 text-[#fd9432]" aria-hidden="true" />
                   Focus sessions
                 </span>
-                <span className="text-[11px] text-ink-muted tabular-nums">
+                <span className="font-mono text-[11px] text-[#90a299] tabular-nums">
                   {Math.round(sessions.reduce((acc, s) => acc + s.duration_seconds, 0) / 60)} min total
                 </span>
               </div>
               {sessions.length === 0 ? (
-                <p className="mt-2.5 text-xs text-ink-muted">
+                <p className="mt-2.5 font-mono text-xs text-[#90a299]">
                   Complete a Focus Timer session to track your deep-work history here.
                 </p>
               ) : (
-                <ul className="mt-2.5 divide-y divide-line">
+                <ul className="mt-2.5 divide-y divide-[#223029]">
                   {sessions.slice(0, 5).map((sess) => {
                     const subj = subjects.find((s) => s.id === sess.subject_id)
                     return (
-                      <li key={sess.id} className="flex items-center justify-between gap-2 py-2 text-xs tabular-nums">
-                        <span className="truncate font-medium text-ink">
+                      <li key={sess.id} className="flex items-center justify-between gap-2 py-2 font-mono text-xs tabular-nums">
+                        <span className="truncate font-semibold text-[#e6f0ea]">
                           {subj?.name ?? sess.subject_id}
                         </span>
-                        <span className="shrink-0 text-ink-muted">
+                        <span className="shrink-0 text-[#90a299]">
                           {Math.max(1, Math.round(sess.duration_seconds / 60))}m ·{' '}
                           {formatTimeShort(sess.completed_at) ?? ''}
                         </span>
@@ -524,8 +525,8 @@ export function DataView({
         )}
 
         {/* Local Autosave & IndexedDB Snapshot */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-subtle/60 px-4 py-3 text-xs">
-          <span className="text-ink-muted tabular-nums">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#223029] bg-[#080c0a] px-4 py-3 font-mono text-xs">
+          <span className="text-[#90a299] tabular-nums">
             {backupStatus.label}
             {backupStatus.needsReminder && ' — consider saving a fresh JSON copy.'}
           </span>
@@ -538,7 +539,7 @@ export function DataView({
                 exit={{ opacity: 0 }}
                 className="flex flex-wrap items-center gap-2"
               >
-                <span className="text-ink-muted tabular-nums">
+                <span className="text-[#90a299] tabular-nums">
                   {confirmRecover
                     ? 'Replace current progress?'
                     : `Local snapshot (${formatTimeShort(autoBackup.savedAt) ?? 'recent'})`}
@@ -555,14 +556,14 @@ export function DataView({
                         setResetNotice(null)
                         setImportNotice('Restored from rolling IndexedDB auto-backup snapshot.')
                       }}
-                      className="btn-press min-h-[32px] rounded-lg bg-ink px-2.5 font-medium text-white"
+                      className="btn-primary min-h-[32px] px-2.5 py-1 text-[10px]"
                     >
                       Confirm restore
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmRecover(false)}
-                      className="btn-press min-h-[32px] rounded-lg border border-line-strong bg-white px-2.5 font-medium text-ink"
+                      className="btn-ghost min-h-[32px] px-2.5 py-1 text-[10px]"
                     >
                       Cancel
                     </button>
@@ -571,7 +572,7 @@ export function DataView({
                   <button
                     type="button"
                     onClick={() => setConfirmRecover(true)}
-                    className="btn-press min-h-[32px] rounded-lg border border-line-strong bg-white px-2.5 font-medium text-ink hover:bg-surface-subtle"
+                    className="btn-ghost min-h-[32px] px-2.5 py-1 text-[10px]"
                   >
                     Recover snapshot
                   </button>
@@ -584,17 +585,19 @@ export function DataView({
 
       {/* Preferences + Default First Exam Date */}
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="glass-surface rounded-2xl p-5 sm:p-6">
+        <section className="hud p-5 sm:p-6">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-ink-muted" aria-hidden="true" />
-            <h2 className="font-display text-base font-semibold text-ink">Preferences</h2>
+            <SlidersHorizontal className="size-4 text-[#3dfc8a]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+              Preferences
+            </h2>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-5">
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-ink-muted">
+              <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#90a299]">
                 Daily revision goal
               </span>
-              <div className="inline-flex rounded-xl border border-line bg-surface-subtle p-0.5" role="group" aria-label="Daily revision goal">
+              <div className="inline-flex border border-[#223029] bg-[#080c0a] p-1" role="group" aria-label="Daily revision goal">
                 {DAILY_GOAL_OPTIONS.map((opt) => {
                   const active = dailyGoal === opt
                   return (
@@ -608,8 +611,8 @@ export function DataView({
                       }}
                       aria-pressed={active}
                       className={cn(
-                        'btn-press min-h-[38px] min-w-[38px] rounded-lg px-2 text-xs font-medium tabular-nums transition-colors',
-                        active ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink',
+                        'btn-press min-h-[38px] min-w-[38px] px-2 font-mono text-xs font-bold tabular-nums transition-colors',
+                        active ? 'bg-[#fd9432] text-[#1a0f05]' : 'text-[#90a299] hover:text-[#e6f0ea]',
                       )}
                     >
                       {opt}
@@ -620,7 +623,7 @@ export function DataView({
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-ink-muted">
+              <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#90a299]">
                 Sound effects
               </span>
               <button
@@ -630,16 +633,16 @@ export function DataView({
                   onSyncNow?.()
                 }}
                 aria-pressed={!soundMuted}
-                className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+                className="btn-ghost min-h-[42px] text-xs"
               >
                 {soundMuted ? (
                   <>
-                    <VolumeX className="size-4 text-ink-muted" aria-hidden="true" />
+                    <VolumeX className="size-4 text-[#90a299]" aria-hidden="true" />
                     <span>Sound off</span>
                   </>
                 ) : (
                   <>
-                    <Volume2 className="size-4 text-ink" aria-hidden="true" />
+                    <Volume2 className="size-4 text-[#3dfc8a]" aria-hidden="true" />
                     <span>Sound on</span>
                   </>
                 )}
@@ -648,14 +651,14 @@ export function DataView({
           </div>
         </section>
 
-        <section className="glass-surface rounded-2xl p-5 sm:p-6">
+        <section className="hud p-5 sm:p-6">
           <label
             htmlFor={firstExamInputId}
-            className="block font-display text-base font-semibold text-ink"
+            className="block font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]"
           >
-            Default first exam date
+            Default First Exam Date
           </label>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 font-mono text-xs text-[#90a299]">
             Used for countdown and urgency until individual subject dates are set.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -666,9 +669,9 @@ export function DataView({
               onChange={(e) => {
                 if (e.target.value) setFirstExamDate(e.target.value)
               }}
-              className="min-h-[44px] rounded-xl border border-line-strong bg-white px-3 text-sm text-ink tabular-nums"
+              className="field min-h-[44px] px-3 text-sm tabular-nums"
             />
-            <span className="rounded-lg border border-line bg-surface-subtle px-2.5 py-1.5 text-xs font-medium text-ink-muted">
+            <span className="border border-[#223029] bg-[#080c0a] px-2.5 py-2 font-mono text-xs font-semibold text-[#3dfc8a]">
               {formatShortDate(firstExamDate, true)}
             </span>
           </div>
@@ -676,12 +679,13 @@ export function DataView({
       </div>
 
       {/* Exam Timetable */}
-      <section className="glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="border-b border-line pb-3.5">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
-            Exam timetable
+      <section className="hud p-5 sm:p-6">
+        <div className="border-b border-[#223029] pb-3.5">
+          <p className="label">Schedule Matrix</p>
+          <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+            Exam Timetable
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="mt-0.5 font-mono text-xs text-[#90a299]">
             Set exam dates for all 10 subjects in one place. Switching a subject off removes
             it from countdown and Revise queue.
           </p>
@@ -689,11 +693,11 @@ export function DataView({
 
         <ul className="mt-4 grid gap-2.5 md:grid-cols-2">
           {subjects.map((subject) => {
-            const accent = getSubjectAccent(subject.id, 'light')
+            const accent = getSubjectAccent(subject.id, 'dark')
             return (
               <li
                 key={subject.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 border border-[#223029] bg-[#080c0a] px-3.5 py-3"
               >
                 <div className="flex min-w-[140px] items-center gap-2.5">
                   <span
@@ -702,8 +706,12 @@ export function DataView({
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-sm font-medium leading-tight text-ink">{subject.name}</p>
-                    <p className="text-[11px] text-ink-muted">Semester {subject.semester}</p>
+                    <p className="font-display text-sm font-bold uppercase tracking-[0.04em] leading-tight text-[#e6f0ea]">
+                      {subject.name}
+                    </p>
+                    <p className="font-mono text-[10px] text-[#90a299]">
+                      SEMESTER {subject.semester}
+                    </p>
                   </div>
                 </div>
 
@@ -720,10 +728,10 @@ export function DataView({
                     aria-label={`${subject.name} in end-sems`}
                     onClick={() => setSubjectInEndSems(subject.id, !subject.inEndSems)}
                     className={cn(
-                      'btn-press min-h-[38px] rounded-lg border px-2.5 text-xs font-medium transition-colors',
+                      'btn-press min-h-[38px] border px-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors',
                       subject.inEndSems
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-line-strong bg-white text-ink-muted hover:text-ink',
+                        ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#060907]'
+                        : 'border-[#223029] bg-[#0d1412] text-[#90a299] hover:text-[#e6f0ea]',
                     )}
                   >
                     {subject.inEndSems ? 'Active' : 'Off'}
@@ -737,18 +745,19 @@ export function DataView({
 
       {/* Export & Import Bento */}
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">
+        <section className="hud p-5 sm:p-6">
+          <p className="label">Backup</p>
+          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
             Export &amp; Print
           </h2>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 font-mono text-xs text-[#90a299]">
             Download a validated JSON backup, spreadsheet CSV checklist, or clean printable plan.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handleExport}
-              className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white hover:opacity-92"
+              className="btn-primary min-h-[42px] text-[11px]"
             >
               <Download className="size-4" aria-hidden="true" />
               Export JSON backup
@@ -756,7 +765,7 @@ export function DataView({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="btn-press inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+              className="btn-ghost min-h-[42px] text-[11px]"
             >
               <FileSpreadsheet className="size-4" aria-hidden="true" />
               Export CSV checklist
@@ -764,24 +773,25 @@ export function DataView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="btn-press no-print inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+              className="btn-ghost no-print min-h-[42px] text-[11px]"
             >
               <Printer className="size-4" aria-hidden="true" />
               Print study plan
             </button>
           </div>
           {exportNotice && (
-            <p className="mt-2.5 text-xs text-ink-muted" role="status">
+            <p className="mt-2.5 font-mono text-xs text-[#3dfc8a]" role="status">
               {exportNotice}
             </p>
           )}
         </section>
 
-        <section className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">
-            Import backup
+        <section className="hud p-5 sm:p-6">
+          <p className="label-flag">Restore</p>
+          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+            Import Backup
           </h2>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 font-mono text-xs text-[#90a299]">
             Strictly validates the JSON file before replacing anything currently saved.
           </p>
 
@@ -797,7 +807,7 @@ export function DataView({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="btn-press mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+            className="btn-ghost mt-4 min-h-[42px] text-[11px]"
           >
             <Upload className="size-4" aria-hidden="true" />
             Choose backup file
@@ -811,9 +821,9 @@ export function DataView({
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-[var(--exam-urgent)]"
+                className="mt-3 border border-[#ff4d5a]/60 bg-[#150d0e] px-3.5 py-2.5 font-mono text-xs text-[#ff8e96]"
               >
-                <strong className="font-semibold">Import rejected:</strong> {importError} Your
+                <strong className="font-bold">Import rejected:</strong> {importError} Your
                 existing data was not changed.
               </motion.div>
             )}
@@ -826,12 +836,12 @@ export function DataView({
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-4 rounded-xl border border-line-strong bg-white p-4"
+                className="mt-4 border border-[#3dfc8a]/50 bg-[#080c0a] p-4"
               >
-                <p className="font-display text-sm font-semibold text-ink">
+                <p className="font-display text-sm font-bold uppercase text-[#e6f0ea]">
                   Ready to restore &ldquo;{pendingImport.fileName}&rdquo;
                 </p>
-                <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                <p className="mt-1 font-mono text-xs text-[#90a299] tabular-nums">
                   {pendingImport.summary.subjects} subjects · {pendingImport.summary.units} units ·{' '}
                   {pendingImport.summary.studiedUnits} studied · {pendingImport.summary.totalTicks}{' '}
                   ticks · schema v{pendingImport.summary.schemaVersion}
@@ -840,14 +850,14 @@ export function DataView({
                   <button
                     type="button"
                     onClick={confirmImport}
-                    className="btn-press min-h-[40px] rounded-xl bg-ink px-4 text-xs font-medium text-white hover:opacity-92"
+                    className="btn-primary min-h-[40px] px-4 py-1.5 text-[11px]"
                   >
                     Replace current data
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingImport(null)}
-                    className="btn-press min-h-[40px] rounded-xl border border-line px-4 text-xs font-medium text-ink hover:bg-surface-subtle"
+                    className="btn-ghost min-h-[40px] px-4 py-1.5 text-[11px]"
                   >
                     Cancel
                   </button>
@@ -857,7 +867,7 @@ export function DataView({
           </AnimatePresence>
 
           {importNotice && (
-            <p className="mt-2.5 text-xs font-medium text-ink" role="status">
+            <p className="mt-2.5 font-mono text-xs text-[#3dfc8a]" role="status">
               {importNotice}
             </p>
           )}
@@ -865,15 +875,20 @@ export function DataView({
       </div>
 
       {/* Danger Zone: Reset All */}
-      <section className="glass-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
+      <section className="hud hud-danger flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
-          <h2 className="font-display text-base font-semibold text-ink">Reset all</h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#ff6b76]">
+            Destructive Action
+          </p>
+          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+            Reset All
+          </h2>
+          <p className="mt-0.5 font-mono text-xs text-[#90a299]">
             Clears every tick, note, date, and custom unit back to 0%. Requires typing{' '}
-            <span className="font-mono font-semibold text-ink">RESET</span>.
+            <span className="font-bold text-[#ff6b76]">RESET</span>.
           </p>
           {resetNotice && (
-            <p className="mt-1.5 text-xs text-ink-muted" role="status">
+            <p className="mt-1.5 font-mono text-xs text-[#3dfc8a]" role="status">
               {resetNotice}
             </p>
           )}
@@ -881,7 +896,7 @@ export function DataView({
         <button
           type="button"
           onClick={() => setResetOpen(true)}
-          className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-ink bg-white px-4 text-sm font-medium text-ink hover:bg-surface-subtle"
+          className="btn-danger-hud min-h-[44px]"
         >
           <RotateCcw className="size-4" aria-hidden="true" />
           Reset all data

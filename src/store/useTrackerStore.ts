@@ -321,10 +321,10 @@ const safeLocalStorage: StateStorage = {
 
 function applyThemeToDocument(): void {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', 'light')
+  document.documentElement.setAttribute('data-theme', 'dark')
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', '#F6F7F9')
+    meta.setAttribute('content', '#060907')
   }
 }
 

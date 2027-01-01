@@ -56,21 +56,26 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   expect(stats.lastBackupAt).toBeNull()
 
   await expect(page).toHaveTitle('T TO DO')
-  await expect(page.getByLabel('16%')).toBeVisible()
-  await expect(page.getByText('41 of 50 units studied')).toBeVisible()
-  // Redundant Today section removed in favor of the unified Revise Now dock
+  await expect(page.getByLabel('16%').first()).toBeVisible()
+  await expect(page.getByText(/41\/50/)).toBeVisible()
+  // Redundant Today section removed in favor of the unified Revise queue drawer
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Semester 2' })).toBeVisible()
-  await expect(page.getByText(/revisions\/day/i)).toBeVisible()
-  // Light-mode only: no dark-mode toggle in header; Progress & Sign in present
+  await expect(page.getByRole('heading', { name: /Semester 3/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Semester 2/i })).toBeVisible()
+  await expect(page.getByText(/rev\/day/i)).toBeVisible()
+  // Dexter dark HUD theme: no light/dark mode toggle in header
   await expect(page.getByRole('button', { name: /open command palette/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /mute sound effects/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /switch to dark mode/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /switch to light mode/i })).toHaveCount(0)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await expect(page.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  if (isMobile) {
+    await expect(page.getByRole('button', { name: 'Open navigation menu' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  } else {
+    await expect(page.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  }
   // Command palette still opens cleanly via Ctrl+K keyboard shortcut
   await page.keyboard.press('Control+k')
   await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
@@ -167,7 +172,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('button', { name: longName, exact: true })).toBeVisible()
 
   await page.goto('/progress', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Progress\.?$/i })).toBeVisible()
   await expect(page.getByRole('img', { name: /Radar chart of subject readiness/i })).toBeVisible()
   await expect(page.getByRole('grid', { name: /12-week daily revision activity grid/i })).toBeVisible()
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
@@ -180,7 +185,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   await expect(page.getByRole('button', { name: 'Sign in', exact: true }).last()).toBeEnabled()
   await expect(page.getByRole('button', { name: /Continue without account/i })).toBeVisible()
   await tapOrClick(page, page.getByRole('button', { name: 'Create account', exact: true }), isMobile)
-  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible()
   await expect(page.getByText(/Cloud sync is (not configured|unavailable)/i)).toHaveCount(0)
   expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
@@ -197,10 +202,10 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   )
 
   await page.goto('/data', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { name: 'Data & Timetable' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Account & cloud sync' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Exam timetable' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Data\.?$/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Account & cloud sync/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Preferences/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Exam timetable/i })).toBeVisible()
   await tapOrClick(page, page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true }), isMobile)
   await expect(page.getByRole('group', { name: 'Daily revision goal' }).getByRole('button', { name: '8', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await tapOrClick(page, page.getByRole('button', { name: /Sound on/i }), isMobile)
@@ -279,8 +284,8 @@ test('existing old v2 ticks survive intact on load with automatic status & sched
   }, STORAGE_KEY)
 
   await page.reload({ waitUntil: 'networkidle' })
-  // Light-mode only: legacy v2 dark preference coerces safely to light without losing ticks
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  // Dexter tactical dark HUD theme preserves all legacy v2 ticks safely
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.goto('/subject/data-structures', { waitUntil: 'networkidle' })
   // All old ticks survived (including legacy PYQs in storage)
@@ -383,7 +388,7 @@ test('reduced motion, zero-unit & all-off subjects, quota warning, and offline P
     localStorage.setItem(key, JSON.stringify(raw))
   }, STORAGE_KEY)
   await page.goto('/', { waitUntil: 'networkidle' })
-  await expect(page.getByText('No exams active')).toBeVisible()
+  await expect(page.getByText(/No exams/i)).toBeVisible()
   await expect(page.getByText(/Last backup: 8 days ago/i)).toBeVisible()
 
   const hasSw = await page.evaluate(async () => {
@@ -396,9 +401,9 @@ test('reduced motion, zero-unit & all-off subjects, quota warning, and offline P
   const dataBeforeOffline = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
   await ctx.setOffline(true)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Semester 3' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Semester 3/i })).toBeVisible()
   await page.goto('/subject/maths-2', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Maths 2' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Maths 2\.?$/i })).toBeVisible()
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(dataBeforeOffline)
   await ctx.setOffline(false)
 

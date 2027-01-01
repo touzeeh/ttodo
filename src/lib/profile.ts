@@ -4,13 +4,13 @@ export const LOCAL_PROFILE_KEY = 't-todo-profile'
 export const PROFILE_UPDATED_EVENT = 't-todo-profile-updated'
 
 export const AVATAR_ACCENTS = [
-  '#111318',
-  '#176B9A',
-  '#6845A8',
-  '#167A5D',
-  '#A84F13',
-  '#AE3652',
-  '#3D55A0',
+  '#3dfc8a',
+  '#fd9432',
+  '#65B8E8',
+  '#B59AE9',
+  '#6BD0AF',
+  '#F08098',
+  '#96A9F2',
 ] as const
 
 export interface UserProfile {
@@ -29,7 +29,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   branch: 'B.Tech CSE',
   semesterLabel: 'Sem 3 · End-Sem',
   targetGoal: '',
-  avatarAccent: '#111318',
+  avatarAccent: '#3dfc8a',
   updatedAt: null,
 }
 

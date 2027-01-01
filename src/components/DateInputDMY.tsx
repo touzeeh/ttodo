@@ -184,8 +184,8 @@ export function DateInputDMY({
               }
             }}
             className={cn(
-              'min-h-[44px] w-[160px] rounded-xl border bg-surface pl-3 pr-11 text-sm font-medium text-ink tabular-nums placeholder:font-normal placeholder:text-ink-muted/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-              urgent ? 'border-exam-urgent' : open ? 'border-[var(--focus-ring)]' : 'border-line-strong',
+              'field min-h-[44px] w-[160px] pl-3 pr-11 text-sm font-medium tabular-nums',
+              urgent ? 'border-[#ff4d5a]' : open ? 'border-[#3dfc8a]' : '',
             )}
           />
 
@@ -198,8 +198,8 @@ export function DateInputDMY({
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleCalendar}
             className={cn(
-              'absolute right-0 inline-flex size-[44px] items-center justify-center rounded-r-md transition-colors hover:text-ink',
-              open ? 'text-ink' : 'text-ink-muted',
+              'absolute right-0 inline-flex size-[44px] items-center justify-center transition-colors hover:text-[#3dfc8a]',
+              open ? 'text-[#3dfc8a]' : 'text-[#90a299]',
             )}
           >
             <Calendar className="size-4" aria-hidden="true" />
@@ -224,7 +224,7 @@ export function DateInputDMY({
                 onChange(null)
               }}
               aria-label="Clear exam date"
-              className="inline-flex size-[44px] items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+              className="inline-flex size-[44px] items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] transition-colors hover:border-[#ff4d5a] hover:text-[#ff6b76]"
             >
               <X className="size-4" aria-hidden="true" />
             </motion.button>
@@ -278,18 +278,18 @@ export function DateInputDMY({
                   left: coords.left,
                   width: Math.min(284, window.innerWidth - 16),
                   transformOrigin: coords.origin,
-                  backgroundColor: 'var(--surface-solid)',
+                  backgroundColor: '#0d1412',
                 }}
-                className="fixed z-[70] overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-2xl"
+                className="fixed z-[70] overflow-hidden border border-[#3dfc8a]/65 p-3.5"
               >
                 {/* Month / Year header */}
-                <div className="flex items-center justify-between border-b border-line pb-2.5">
+                <div className="flex items-center justify-between border-b border-[#223029] pb-2.5">
                   <motion.button
                     type="button"
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
                     onClick={() => shiftMonth(-1)}
                     aria-label="Previous month"
-                    className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] transition-colors hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
                   >
                     <ChevronLeft className="size-4" aria-hidden="true" />
                   </motion.button>
@@ -299,7 +299,7 @@ export function DateInputDMY({
                     initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.16 }}
-                    className="font-display text-sm font-bold text-ink tabular-nums"
+                    className="font-display text-sm font-bold uppercase tracking-wider text-[#e6f0ea] tabular-nums"
                   >
                     {MONTHS[view.month]} {view.year}
                   </motion.span>
@@ -309,14 +309,14 @@ export function DateInputDMY({
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
                     onClick={() => shiftMonth(1)}
                     aria-label="Next month"
-                    className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] transition-colors hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
                   >
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </motion.button>
                 </div>
 
                 {/* Weekday strip */}
-                <div className="mt-2.5 grid grid-cols-7 text-center text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                <div className="mt-2.5 grid grid-cols-7 text-center font-mono text-[10px] font-semibold uppercase tracking-wide text-[#90a299]">
                   {WEEKDAYS.map((wd) => (
                     <span key={wd} className="py-1">
                       {wd}
@@ -350,12 +350,12 @@ export function DateInputDMY({
                         aria-label={formatDateDMY(cell.iso)}
                         aria-pressed={isSelected}
                         className={cn(
-                          'flex size-9 items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-colors',
+                          'flex size-9 items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors',
                           isSelected
-                            ? 'bg-ink text-[var(--ink-inverse)]'
+                            ? 'bg-[#3dfc8a] text-[#060907]'
                             : isToday
-                              ? 'border border-line-strong bg-surface-subtle text-ink hover:bg-ink/10'
-                              : 'text-ink hover:bg-surface-subtle',
+                              ? 'border border-[#fd9432] bg-[#15110b] text-[#fd9432]'
+                              : 'text-[#e6f0ea] hover:bg-[#141d1a] hover:text-[#3dfc8a]',
                         )}
                       >
                         {cell.day}
@@ -365,7 +365,7 @@ export function DateInputDMY({
                 </motion.div>
 
                 {/* Footer actions */}
-                <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-xs">
+                <div className="mt-3 flex items-center justify-between border-t border-[#223029] pt-2.5 font-mono text-xs">
                   <motion.button
                     type="button"
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
@@ -375,7 +375,7 @@ export function DateInputDMY({
                       setError(null)
                       setOpen(false)
                     }}
-                    className="min-h-[34px] rounded-lg border border-line bg-surface-subtle px-2.5 font-medium text-ink hover:border-line-strong"
+                    className="min-h-[34px] border border-[#3dfc8a]/50 bg-[#080c0a] px-2.5 font-semibold uppercase tracking-wider text-[#3dfc8a] hover:bg-[#3dfc8a]/15"
                   >
                     Today
                   </motion.button>
@@ -388,7 +388,7 @@ export function DateInputDMY({
                       setError(null)
                       setOpen(false)
                     }}
-                    className="min-h-[34px] rounded-lg px-2.5 font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                    className="min-h-[34px] px-2.5 font-semibold uppercase tracking-wider text-[#90a299] hover:text-[#e6f0ea]"
                   >
                     Clear
                   </motion.button>

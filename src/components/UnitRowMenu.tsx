@@ -94,7 +94,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Actions for ${unitName}`}
-        className="inline-flex size-[44px] items-center justify-center rounded-lg text-ink-muted transition-all hover:bg-surface-subtle hover:text-ink active:scale-[0.94]"
+        className="inline-flex size-[44px] items-center justify-center text-[#90a299] transition-all hover:bg-[#141d1a] hover:text-[#3dfc8a] active:scale-[0.94]"
       >
         <MoreVertical className="size-4" aria-hidden="true" />
       </button>
@@ -129,23 +129,23 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                 }
                 style={{ top: coords.top, left: coords.left }}
                 className={cn(
-                  'fixed z-50 rounded-xl border border-line-strong bg-[var(--surface-solid)] p-1.5 shadow-xl',
-                  confirming ? 'w-[236px]' : 'w-[168px]',
+                  'fixed z-50 border border-[#3dfc8a]/60 bg-[#0d1412] p-1.5',
+                  confirming ? 'w-[236px]' : 'w-[172px]',
                 )}
               >
                 {confirming ? (
                   <div className="p-2">
-                    <p className="text-xs font-semibold leading-snug text-ink">
+                    <p className="font-display text-xs font-bold uppercase tracking-wider leading-snug text-[#e6f0ea]">
                       Delete &ldquo;{unitName}&rdquo;?
                     </p>
-                    <p className="mt-1 text-[11px] text-ink-muted">
-                      You can still undo right after.
+                    <p className="mt-1 font-mono text-[11px] text-[#90a299]">
+                      You can undo right after.
                     </p>
                     <div className="mt-2.5 flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={closeMenu}
-                        className="min-h-[36px] rounded-lg border border-line px-2.5 text-xs font-medium text-ink transition-transform hover:bg-surface-subtle active:scale-[0.95]"
+                        className="min-h-[36px] border border-[#223029] bg-[#080c0a] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#e6f0ea] hover:border-[#3dfc8a]"
                       >
                         Cancel
                       </button>
@@ -155,7 +155,7 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                           closeMenu()
                           onDelete()
                         }}
-                        className="min-h-[36px] rounded-lg bg-[#C81E35] px-2.5 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-[0.95]"
+                        className="min-h-[36px] bg-[#ff4d5a] px-2.5 font-mono text-[11px] font-bold uppercase text-[#060907] hover:opacity-90"
                       >
                         Delete
                       </button>
@@ -170,16 +170,16 @@ export function UnitRowMenu({ unitName, onRename, onDelete }: UnitRowMenuProps) 
                         closeMenu()
                         onRename()
                       }}
-                      className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-subtle active:scale-[0.97]"
+                      className="flex min-h-[40px] w-full items-center gap-2 px-2.5 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-[#e6f0ea] transition-colors hover:bg-[#141d1a] hover:text-[#3dfc8a]"
                     >
-                      <Pencil className="size-3.5 text-ink-muted" aria-hidden="true" />
+                      <Pencil className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
                       Rename unit
                     </button>
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => setConfirming(true)}
-                      className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-[var(--exam-urgent)] transition-colors hover:bg-[var(--urgent-bg)] active:scale-[0.97]"
+                      className="flex min-h-[40px] w-full items-center gap-2 px-2.5 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-[#ff6b76] transition-colors hover:bg-[#ff4d5a]/15"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       Delete unit
