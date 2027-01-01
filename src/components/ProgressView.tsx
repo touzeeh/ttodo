@@ -164,7 +164,11 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+          <motion.div
+            whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+          >
             <div className="flex items-center justify-between text-xs text-ink-muted">
               <span>Overall ready</span>
               <Target className="size-3.5 text-ink-muted/70" aria-hidden="true" />
@@ -175,9 +179,13 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
             <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
               {overall.studiedUnits}/{overall.unitCount} studied
             </span>
-          </div>
+          </motion.div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+          <motion.div
+            whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+          >
             <div className="flex items-center justify-between text-xs text-ink-muted">
               <span>Semester 3</span>
               <BookOpen className="size-3.5 text-ink-muted/70" aria-hidden="true" />
@@ -188,9 +196,13 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
             <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
               {sem3.studiedUnits}/{sem3.unitCount} studied
             </span>
-          </div>
+          </motion.div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+          <motion.div
+            whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+          >
             <div className="flex items-center justify-between text-xs text-ink-muted">
               <span>Semester 2</span>
               <BookOpen className="size-3.5 text-ink-muted/70" aria-hidden="true" />
@@ -201,9 +213,13 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
             <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
               {sem2.studiedUnits}/{sem2.unitCount} studied
             </span>
-          </div>
+          </motion.div>
 
-          <div className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+          <motion.div
+            whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.03)] transition-shadow hover:shadow-[0_8px_18px_-10px_rgba(17,19,24,0.14)]"
+          >
             <div className="flex items-center justify-between text-xs text-ink-muted">
               <span>Current streak</span>
               <Flame className="size-3.5 text-ink" aria-hidden="true" />
@@ -215,7 +231,7 @@ export function ProgressView({ today, nowMs, onOpenSubject }: ProgressViewProps)
             <span className="mt-1.5 block text-xs text-ink-muted tabular-nums">
               Best: {heatmap.longestStreak}d · {heatmap.totalRevisions} logs
             </span>
-          </div>
+          </motion.div>
         </div>
       </section>
 

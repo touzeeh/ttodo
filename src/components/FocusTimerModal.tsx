@@ -10,6 +10,12 @@ interface FocusTimerModalProps {
   initialSubjectId?: string | null
   initialUnitId?: string | null
   onClose: () => void
+  onSessionComplete?: (session: {
+    subjectId: string
+    unitId: string | null
+    mode: 'focus-25' | 'focus-50' | 'break-5'
+    durationSeconds: number
+  }) => void
 }
 
 type TimerMode = 'focus-25' | 'focus-50' | 'break-5'
@@ -32,6 +38,7 @@ export function FocusTimerModal({
   initialSubjectId,
   initialUnitId,
   onClose,
+  onSessionComplete,
 }: FocusTimerModalProps) {
   const prefersReducedMotion = useReducedMotion()
   const subjects = useTrackerStore((s) => s.subjects)
@@ -80,13 +87,21 @@ export function FocusTimerModal({
           setRunning(false)
           setFinished(true)
           playCelebrateChord()
+          if (selectedUnit && mode !== 'break-5') {
+            onSessionComplete?.({
+              subjectId: selectedUnit.subjectId,
+              unitId: selectedUnit.unitId,
+              mode,
+              durationSeconds: totalSeconds,
+            })
+          }
           return 0
         }
         return prev - 1
       })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [running])
+  }, [running, mode, totalSeconds, selectedUnit, onSessionComplete])
 
   // Sync browser tab title countdown while running
   useEffect(() => {
@@ -304,6 +319,13 @@ export function FocusTimerModal({
                 onClick={() => {
                   burstConfettiFromElement(doneBtnRef.current, '#111318')
                   playCelebrateChord()
+                  const elapsed = Math.max(60, totalSeconds - secondsLeft)
+                  onSessionComplete?.({
+                    subjectId: selectedUnit.subjectId,
+                    unitId: selectedUnit.unitId,
+                    mode,
+                    durationSeconds: elapsed,
+                  })
                   markUnitRevisedNow(selectedUnit.subjectId, selectedUnit.unitId)
                   setRunning(false)
                   setFinished(false)

@@ -86,12 +86,12 @@ function SubjectCard({
 
   return (
     <motion.div
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={
         prefersReducedMotion
           ? { duration: 0 }
-          : { duration: 0.28, delay, ease: [0.22, 1, 0.36, 1] }
+          : { duration: 0.2, delay, ease: [0.22, 1, 0.36, 1] }
       }
       className="h-full"
     >
@@ -619,7 +619,7 @@ export function HomeView({
         {/* 3. Subject Grids */}
         {semesters.map(({ num, title, percent, studied, total }, semIdx) => {
           const semSubjects = subjects.filter((s) => s.semester === num)
-          const baseDelay = semIdx === 0 ? 0.04 : 0.24
+          const baseDelay = semIdx === 0 ? 0.02 : 0.08
           return (
             <section key={`sem-${num}`} aria-labelledby={`sem-heading-${num}`}>
               <div className="mb-3.5 flex items-baseline justify-between gap-3 border-b border-line pb-2">
@@ -641,7 +641,7 @@ export function HomeView({
                     subject={subject}
                     today={today}
                     nowMs={nowMs}
-                    delay={baseDelay + idx * 0.04}
+                    delay={baseDelay + idx * 0.018}
                     onSelect={() => onOpenSubject(subject.id)}
                   />
                 ))}

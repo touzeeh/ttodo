@@ -8,19 +8,22 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/assets\//],
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
         name: 'T TO DO',
         short_name: 'T TO DO',
         description:
-          'T TO DO — colourful local-first B.Tech CSE exam revision tracker with automatic schedules and offline support.',
+          'T TO DO — light-first B.Tech CSE exam revision tracker with forgetting curves, offline support, and Supabase cloud sync.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -49,4 +52,8 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+  },
 })

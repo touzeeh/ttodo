@@ -5,11 +5,15 @@ import {
   CloudOff,
   Download,
   FileSpreadsheet,
+  History,
   Loader2,
   LogOut,
   Printer,
   RefreshCw,
   RotateCcw,
+  Save,
+  Timer,
+  Trash2,
   Upload,
   Volume2,
   VolumeX,
@@ -17,6 +21,15 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { loadLatestAutoBackup, type AutoBackupRecord } from '../lib/backup-db'
+import {
+  createCloudSnapshot,
+  deleteCloudSnapshot,
+  fetchCloudSnapshotData,
+  listCloudSnapshots,
+  listStudySessions,
+  type CloudSnapshotMeta,
+  type StudySessionRow,
+} from '../lib/cloud-sync'
 import { cn } from '../lib/cn'
 import { formatShortDate, formatTimeShort, getBackupStatus } from '../lib/dates'
 import {
@@ -46,6 +59,7 @@ export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error'
 interface DataViewProps {
   today: string
   nowMs?: number
+  userId?: string | null
   userEmail?: string | null
   cloudStatus?: CloudSyncStatus
   cloudError?: string | null
@@ -73,6 +87,7 @@ function formatSavedAgo(iso: string | null, nowMs?: number): string {
 export function DataView({
   today,
   nowMs,
+  userId = null,
   userEmail = null,
   cloudStatus = 'idle',
   cloudError = null,
@@ -122,6 +137,72 @@ export function DataView({
   const [resetNotice, setResetNotice] = useState<string | null>(null)
   const [confirmRecover, setConfirmRecover] = useState(false)
   const [autoBackup, setAutoBackup] = useState<AutoBackupRecord | null>(null)
+  const [snapshots, setSnapshots] = useState<CloudSnapshotMeta[]>([])
+  const [sessions, setSessions] = useState<StudySessionRow[]>([])
+  const [snapshotBusy, setSnapshotBusy] = useState(false)
+  const [cloudNotice, setCloudNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    void Promise.all([
+      listCloudSnapshots(userId, 6),
+      listStudySessions(userId, 8),
+    ]).then(([snapRes, sessRes]) => {
+      if (!alive) return
+      if (snapRes.ok) setSnapshots(snapRes.value)
+      if (sessRes.ok) setSessions(sessRes.value)
+    })
+    return () => {
+      alive = false
+    }
+  }, [userId, lastSyncedAt])
+
+  const handleSaveSnapshot = async () => {
+    if (!userId) return
+    setSnapshotBusy(true)
+    setCloudNotice(null)
+    const res = await createCloudSnapshot(
+      userId,
+      {
+        firstExamDate,
+        subjects,
+        theme: 'light',
+        lastSavedAt,
+        lastBackupAt,
+      },
+      `Saved ${formatShortDate(today)}`,
+    )
+    if (res.ok) {
+      setSnapshots((prev) => [res.value, ...prev].slice(0, 6))
+      setCloudNotice('Saved cloud snapshot to Supabase.')
+    } else {
+      setCloudNotice(`Snapshot failed: ${res.error}`)
+    }
+    setSnapshotBusy(false)
+  }
+
+  const handleRestoreSnapshot = async (snap: CloudSnapshotMeta) => {
+    if (!userId) return
+    setSnapshotBusy(true)
+    setCloudNotice(null)
+    const res = await fetchCloudSnapshotData(userId, snap.id)
+    if (res.ok) {
+      replaceAllData(res.value)
+      setCloudNotice(`Restored "${snap.label}" (${snap.total_ticks} ticks).`)
+    } else {
+      setCloudNotice(`Restore failed: ${res.error}`)
+    }
+    setSnapshotBusy(false)
+  }
+
+  const handleDeleteSnapshot = async (snapId: string) => {
+    if (!userId) return
+    const res = await deleteCloudSnapshot(userId, snapId)
+    if (res.ok) {
+      setSnapshots((prev) => prev.filter((s) => s.id !== snapId))
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -306,6 +387,105 @@ export function DataView({
                 >
                   Create account
                 </button>
+              </div>
+            )}
+
+            {userEmail && userId && (
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {/* Cloud Recovery Snapshots */}
+                <div className="rounded-xl border border-line bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <History className="size-3.5 text-ink-muted" aria-hidden="true" />
+                      Cloud snapshots
+                    </span>
+                    <button
+                      type="button"
+                      disabled={snapshotBusy}
+                      onClick={() => void handleSaveSnapshot()}
+                      className="btn-press inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-line-strong bg-surface-subtle px-2.5 text-[11px] font-medium text-ink hover:bg-track disabled:opacity-55"
+                    >
+                      <Save className="size-3" aria-hidden="true" />
+                      Save snapshot
+                    </button>
+                  </div>
+                  {cloudNotice && (
+                    <p className="mt-2 text-[11px] font-medium text-ink-muted" role="status">
+                      {cloudNotice}
+                    </p>
+                  )}
+                  {snapshots.length === 0 ? (
+                    <p className="mt-2.5 text-xs text-ink-muted">
+                      Save a snapshot anytime to roll back from any device.
+                    </p>
+                  ) : (
+                    <ul className="mt-2.5 divide-y divide-line">
+                      {snapshots.map((snap) => (
+                        <li key={snap.id} className="flex items-center justify-between gap-2 py-2 text-xs tabular-nums">
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-ink">{snap.label}</p>
+                            <p className="text-[11px] text-ink-muted">
+                              {snap.studied_units} studied · {snap.total_ticks} ticks
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={snapshotBusy}
+                              onClick={() => void handleRestoreSnapshot(snap)}
+                              className="btn-press min-h-[28px] rounded-md border border-line px-2 text-[11px] font-medium text-ink hover:bg-surface-subtle"
+                            >
+                              Restore
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete snapshot ${snap.label}`}
+                              onClick={() => void handleDeleteSnapshot(snap.id)}
+                              className="btn-press inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-red-50 hover:text-[var(--exam-urgent)]"
+                            >
+                              <Trash2 className="size-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Focus Timer Sessions Log */}
+                <div className="rounded-xl border border-line bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Timer className="size-3.5 text-ink-muted" aria-hidden="true" />
+                      Focus sessions
+                    </span>
+                    <span className="text-[11px] text-ink-muted tabular-nums">
+                      {Math.round(sessions.reduce((acc, s) => acc + s.duration_seconds, 0) / 60)} min total
+                    </span>
+                  </div>
+                  {sessions.length === 0 ? (
+                    <p className="mt-2.5 text-xs text-ink-muted">
+                      Complete a Focus Timer session to track your deep-work history here.
+                    </p>
+                  ) : (
+                    <ul className="mt-2.5 divide-y divide-line">
+                      {sessions.slice(0, 5).map((sess) => {
+                        const subj = subjects.find((s) => s.id === sess.subject_id)
+                        return (
+                          <li key={sess.id} className="flex items-center justify-between gap-2 py-2 text-xs tabular-nums">
+                            <span className="truncate font-medium text-ink">
+                              {subj?.name ?? sess.subject_id}
+                            </span>
+                            <span className="shrink-0 text-ink-muted">
+                              {Math.max(1, Math.round(sess.duration_seconds / 60))}m ·{' '}
+                              {formatTimeShort(sess.completed_at) ?? ''}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
               </div>
             )}
           </section>

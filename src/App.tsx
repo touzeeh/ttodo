@@ -1,28 +1,41 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AmbientMeshBackground } from './components/AmbientMeshBackground'
-import { AuthView } from './components/AuthView'
 import { CommandPalette } from './components/CommandPalette'
-import { DataView, type CloudSyncStatus } from './components/DataView'
+import type { CloudSyncStatus } from './components/DataView'
 import { FocusTimerModal } from './components/FocusTimerModal'
 import { Header, type ActiveNavRoute } from './components/Header'
 import { HomeView } from './components/HomeView'
-import { ProgressView } from './components/ProgressView'
 import { RecoveryView } from './components/RecoveryView'
-import { SubjectView } from './components/SubjectView'
 import { UndoToast } from './components/UndoToast'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import {
   applyRemotePrefsLocally,
+  createCloudSnapshot,
   fetchRemoteTrackerState,
+  logStudySession,
   pushRemoteTrackerState,
 } from './lib/cloud-sync'
 import { getTodayLocal } from './lib/dates'
 import { supabase } from './lib/supabase'
 import { useTrackerStore } from './store/useTrackerStore'
 import type { PersistedData } from './types/tracker'
+
+// Lazy-load secondary routes so "/" paints instantaneously with a tiny initial bundle.
+const ProgressView = lazy(() =>
+  import('./components/ProgressView').then((m) => ({ default: m.ProgressView })),
+)
+const SubjectView = lazy(() =>
+  import('./components/SubjectView').then((m) => ({ default: m.SubjectView })),
+)
+const DataView = lazy(() =>
+  import('./components/DataView').then((m) => ({ default: m.DataView })),
+)
+const AuthView = lazy(() =>
+  import('./components/AuthView').then((m) => ({ default: m.AuthView })),
+)
 
 type ParsedRoute =
   | { page: 'home' }
@@ -50,10 +63,27 @@ function getPersistedSnapshot(): PersistedData {
   return {
     firstExamDate: state.firstExamDate,
     subjects: state.subjects,
-    theme: state.theme,
+    theme: 'light',
     lastSavedAt: state.lastSavedAt,
     lastBackupAt: state.lastBackupAt,
   }
+}
+
+function RouteSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading view"
+      className="mx-auto max-w-[1120px] space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+    >
+      <div className="glass-surface h-32 w-full animate-pulse rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="glass-surface h-36 animate-pulse rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function useLiveClock(): { today: string; nowMs: number } {
@@ -135,6 +165,7 @@ export default function App() {
   const lastPushedSavedAtRef = useRef<string | null>(null)
   const activeSyncedUserIdRef = useRef<string | null>(null)
   const pushTimerRef = useRef<number>(0)
+  const autoSnapshottedRef = useRef(false)
 
   const pushNow = useCallback(async (userId: string) => {
     setCloudStatus('syncing')
@@ -191,6 +222,11 @@ export default function App() {
         }
       } else {
         await pushNow(user.id)
+        // First time syncing this account: record a baseline recovery snapshot.
+        if (!autoSnapshottedRef.current) {
+          autoSnapshottedRef.current = true
+          void createCloudSnapshot(user.id, getPersistedSnapshot(), 'Initial backup')
+        }
       }
 
       pullCompleteRef.current = true
@@ -202,15 +238,8 @@ export default function App() {
     if (!supabase) return
     let alive = true
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return
-      const user = data.session?.user ?? null
-      setAuthUser(user)
-      if (user && activeSyncedUserIdRef.current !== user.id) {
-        void syncUserOnAuth(user, false)
-      }
-    })
-
+    // Single authoritative listener: Supabase v2 emits INITIAL_SESSION immediately,
+    // avoiding duplicate refresh-token races with a parallel getSession() call.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (!alive) return
       const user = session?.user ?? null
@@ -237,8 +266,15 @@ export default function App() {
         return
       }
 
-      if (event === 'SIGNED_IN' && activeSyncedUserIdRef.current !== user.id) {
-        void syncUserOnAuth(user, true)
+      if (
+        (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') &&
+        activeSyncedUserIdRef.current !== user.id
+      ) {
+        // Defer outside the auth lock callback so concurrent storage/network work never stalls.
+        const preferRemote = event === 'SIGNED_IN'
+        window.setTimeout(() => {
+          if (alive) void syncUserOnAuth(user, preferRemote)
+        }, 0)
       }
     })
 
@@ -272,6 +308,19 @@ export default function App() {
     if (!supabase) return
     await supabase.auth.signOut()
   }, [])
+
+  const handleTimerSessionComplete = useCallback(
+    (session: {
+      subjectId: string
+      unitId: string | null
+      mode: 'focus-25' | 'focus-50' | 'break-5'
+      durationSeconds: number
+    }) => {
+      if (!authUser) return
+      void logStudySession(authUser.id, session)
+    },
+    [authUser],
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -344,6 +393,11 @@ export default function App() {
   const activeNav: ActiveNavRoute =
     route.page === 'login' || route.page === 'signup' ? 'auth' : route.page
 
+  const routeKey =
+    route.page === 'subject'
+      ? `route-subject-${route.subjectId}`
+      : `route-${route.page}`
+
   return (
     <MotionConfig reducedMotion="user">
       <AmbientMeshBackground />
@@ -351,7 +405,7 @@ export default function App() {
         <div className="relative flex min-h-dvh flex-col text-ink">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink-inverse)]"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
           >
             Skip to main content
           </a>
@@ -359,6 +413,7 @@ export default function App() {
           <Header
             activeRoute={activeNav}
             userEmail={authUser?.email ?? null}
+            cloudStatus={cloudStatus}
             onNavigate={(path) => navigate(path)}
           />
 
@@ -370,7 +425,7 @@ export default function App() {
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 className="border-b border-line-strong bg-surface-subtle px-4 py-2 text-sm text-ink"
               >
                 <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3">
@@ -389,92 +444,76 @@ export default function App() {
           </AnimatePresence>
 
           <main id="main-content" className="min-w-0 flex-1">
-            {route.page === 'home' && (
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key="route-home"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                key={routeKey}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
               >
-                <HomeView
-                  today={today}
-                  nowMs={nowMs}
-                  onOpenSubject={openSubject}
-                  onOpenUnitCurve={openUnitCurve}
-                  onOpenData={() => navigate('/data')}
-                  onOpenTimer={(subjectId, unitId) => {
-                    setTimerTarget({ subjectId, unitId })
-                    setTimerOpen(true)
-                  }}
-                />
+                {route.page === 'home' && (
+                  <HomeView
+                    today={today}
+                    nowMs={nowMs}
+                    onOpenSubject={openSubject}
+                    onOpenUnitCurve={openUnitCurve}
+                    onOpenData={() => navigate('/data')}
+                    onOpenTimer={(subjectId, unitId) => {
+                      setTimerTarget({ subjectId, unitId })
+                      setTimerOpen(true)
+                    }}
+                  />
+                )}
+                {route.page === 'progress' && (
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <ProgressView
+                      today={today}
+                      nowMs={nowMs}
+                      onOpenSubject={(id) => openSubject(id)}
+                    />
+                  </Suspense>
+                )}
+                {route.page === 'subject' && (
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <SubjectView
+                      subjectId={route.subjectId}
+                      today={today}
+                      nowMs={nowMs}
+                      onBack={() => navigate('/')}
+                    />
+                  </Suspense>
+                )}
+                {route.page === 'data' && (
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <DataView
+                      today={today}
+                      nowMs={nowMs}
+                      userId={authUser?.id ?? null}
+                      userEmail={authUser?.email ?? null}
+                      cloudStatus={cloudStatus}
+                      cloudError={cloudError}
+                      lastSyncedAt={lastSyncedAt}
+                      onNavigate={(path) => navigate(path)}
+                      onSyncNow={authUser ? () => void pushNow(authUser.id) : undefined}
+                      onSignOut={authUser ? () => void handleSignOut() : undefined}
+                    />
+                  </Suspense>
+                )}
+                {(route.page === 'login' || route.page === 'signup') && (
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <AuthView
+                      key={`${route.page}-${isPasswordRecovery ? 'recovery' : 'std'}`}
+                      initialMode={route.page}
+                      isPasswordRecovery={isPasswordRecovery}
+                      userEmail={authUser?.email ?? null}
+                      onRecoveryComplete={() => setIsPasswordRecovery(false)}
+                      onNavigate={(path) => navigate(path)}
+                    />
+                  </Suspense>
+                )}
               </motion.div>
-            )}
-            {route.page === 'progress' && (
-              <motion.div
-                key="route-progress"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <ProgressView
-                  today={today}
-                  nowMs={nowMs}
-                  onOpenSubject={(id) => openSubject(id)}
-                />
-              </motion.div>
-            )}
-            {route.page === 'subject' && (
-              <motion.div
-                key={`route-subject-${route.subjectId}`}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <SubjectView
-                  subjectId={route.subjectId}
-                  today={today}
-                  nowMs={nowMs}
-                  onBack={() => navigate('/')}
-                />
-              </motion.div>
-            )}
-            {route.page === 'data' && (
-              <motion.div
-                key="route-data"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <DataView
-                  today={today}
-                  nowMs={nowMs}
-                  userEmail={authUser?.email ?? null}
-                  cloudStatus={cloudStatus}
-                  cloudError={cloudError}
-                  lastSyncedAt={lastSyncedAt}
-                  onNavigate={(path) => navigate(path)}
-                  onSyncNow={authUser ? () => void pushNow(authUser.id) : undefined}
-                  onSignOut={authUser ? () => void handleSignOut() : undefined}
-                />
-              </motion.div>
-            )}
-            {(route.page === 'login' || route.page === 'signup') && (
-              <motion.div
-                key={`route-auth-${route.page}`}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <AuthView
-                  key={`${route.page}-${isPasswordRecovery ? 'recovery' : 'std'}`}
-                  initialMode={route.page}
-                  isPasswordRecovery={isPasswordRecovery}
-                  userEmail={authUser?.email ?? null}
-                  onRecoveryComplete={() => setIsPasswordRecovery(false)}
-                  onNavigate={(path) => navigate(path)}
-                />
-              </motion.div>
-            )}
+            </AnimatePresence>
           </main>
         </div>
       </LayoutGroup>
@@ -496,6 +535,7 @@ export default function App() {
         initialSubjectId={timerTarget.subjectId}
         initialUnitId={timerTarget.unitId}
         onClose={() => setTimerOpen(false)}
+        onSessionComplete={handleTimerSessionComplete}
       />
       <UndoToast />
       <UpdatePrompt />
