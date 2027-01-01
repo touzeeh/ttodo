@@ -10,6 +10,7 @@ import {
   Home,
   Search,
   Timer,
+  User,
   Volume2,
   VolumeX,
 } from 'lucide-react'
@@ -37,7 +38,7 @@ interface PaletteItem {
   label: string
   hint?: string
   color?: string
-  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home' | 'progress' | 'auth'
+  icon: 'subject' | 'unit' | 'export' | 'csv' | 'timer' | 'data' | 'sound' | 'home' | 'progress' | 'auth' | 'profile'
   action: () => void
 }
 
@@ -99,6 +100,14 @@ export function CommandPalette({
         label: 'Data & Exam Timetable',
         icon: 'data',
         action: () => onNavigate('/data'),
+      },
+      {
+        id: 'nav-profile',
+        group: 'Quick actions',
+        label: 'Go to Profile',
+        hint: userEmail ? userEmail.split('@')[0] : 'Local',
+        icon: 'profile',
+        action: () => onNavigate('/profile'),
       },
       {
         id: 'nav-auth',
@@ -246,6 +255,7 @@ export function CommandPalette({
     switch (item.icon) {
       case 'home': return <Home className="size-4 text-ink-muted" aria-hidden="true" />
       case 'progress': return <BarChart3 className="size-4 text-ink-muted" aria-hidden="true" />
+      case 'profile': return <User className="size-4 text-ink-muted" aria-hidden="true" />
       case 'auth': return <Cloud className="size-4 text-ink-muted" aria-hidden="true" />
       case 'data': return <Database className="size-4 text-ink-muted" aria-hidden="true" />
       case 'timer': return <Timer className="size-4 text-ink-muted" aria-hidden="true" />

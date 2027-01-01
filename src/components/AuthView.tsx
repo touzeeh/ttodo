@@ -455,6 +455,10 @@ export function AuthView({
           >
             Continue without account (local only)
           </button>
+
+          <p className="mt-3 text-center text-[11px] text-ink-muted">
+            Cloud sync · Forgetting curves · Student profile
+          </p>
         </div>
       </motion.div>
     </div>

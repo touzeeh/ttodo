@@ -19,6 +19,13 @@ import {
   pushRemoteTrackerState,
 } from './lib/cloud-sync'
 import { getTodayLocal } from './lib/dates'
+import {
+  fetchRemoteProfile,
+  PROFILE_UPDATED_EVENT,
+  readLocalProfile,
+  writeLocalProfile,
+  type UserProfile,
+} from './lib/profile'
 import { supabase } from './lib/supabase'
 import { useTrackerStore } from './store/useTrackerStore'
 import type { PersistedData } from './types/tracker'
@@ -36,11 +43,15 @@ const DataView = lazy(() =>
 const AuthView = lazy(() =>
   import('./components/AuthView').then((m) => ({ default: m.AuthView })),
 )
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView })),
+)
 
 type ParsedRoute =
   | { page: 'home' }
   | { page: 'progress' }
   | { page: 'data' }
+  | { page: 'profile' }
   | { page: 'login' }
   | { page: 'signup' }
   | { page: 'subject'; subjectId: string }
@@ -49,6 +60,7 @@ function parsePathname(pathname: string): ParsedRoute {
   const clean = pathname.replace(/\/+$/, '') || '/'
   if (clean === '/progress') return { page: 'progress' }
   if (clean === '/data') return { page: 'data' }
+  if (clean === '/profile') return { page: 'profile' }
   if (clean === '/login') return { page: 'login' }
   if (clean === '/signup') return { page: 'signup' }
   const subjectMatch = /^\/subject\/([^/]+)$/.exec(clean)
@@ -156,8 +168,19 @@ export default function App() {
 
   // Supabase Auth & cloud sync state
   const [authUser, setAuthUser] = useState<User | null>(null)
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => readLocalProfile())
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false)
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle')
+
+  useEffect(() => {
+    const syncLocal = () => setUserProfile(readLocalProfile())
+    window.addEventListener(PROFILE_UPDATED_EVENT, syncLocal)
+    window.addEventListener('storage', syncLocal)
+    return () => {
+      window.removeEventListener(PROFILE_UPDATED_EVENT, syncLocal)
+      window.removeEventListener('storage', syncLocal)
+    }
+  }, [])
   const [cloudError, setCloudError] = useState<string | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
 
@@ -230,6 +253,14 @@ export default function App() {
       }
 
       pullCompleteRef.current = true
+
+      // Load student profile in parallel (non-blocking)
+      void fetchRemoteProfile(user.id).then((profRes) => {
+        if (profRes.ok && profRes.value) {
+          writeLocalProfile(profRes.value)
+          setUserProfile(profRes.value)
+        }
+      })
     },
     [pushNow],
   )
@@ -413,6 +444,8 @@ export default function App() {
           <Header
             activeRoute={activeNav}
             userEmail={authUser?.email ?? null}
+            displayName={userProfile.displayName}
+            avatarAccent={userProfile.avatarAccent}
             cloudStatus={cloudStatus}
             onNavigate={(path) => navigate(path)}
           />
@@ -493,6 +526,20 @@ export default function App() {
                       userEmail={authUser?.email ?? null}
                       cloudStatus={cloudStatus}
                       cloudError={cloudError}
+                      lastSyncedAt={lastSyncedAt}
+                      onNavigate={(path) => navigate(path)}
+                      onSyncNow={authUser ? () => void pushNow(authUser.id) : undefined}
+                      onSignOut={authUser ? () => void handleSignOut() : undefined}
+                    />
+                  </Suspense>
+                )}
+                {route.page === 'profile' && (
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <ProfileView
+                      today={today}
+                      userId={authUser?.id ?? null}
+                      userEmail={authUser?.email ?? null}
+                      cloudStatus={cloudStatus}
                       lastSyncedAt={lastSyncedAt}
                       onNavigate={(path) => navigate(path)}
                       onSyncNow={authUser ? () => void pushNow(authUser.id) : undefined}

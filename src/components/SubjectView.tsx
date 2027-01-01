@@ -683,7 +683,7 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
           </div>
         ) : isDesktop ? (
           /* DESKTOP / TABLET TABLE (md+) */
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--glass-shadow)]">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-[var(--card-shadow)]">
             <table className="w-full table-auto border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-subtle/80 text-xs font-semibold text-ink">
@@ -900,10 +900,15 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     else rowRefs.current.delete(unit.id)
                   }}
                   className={cn(
-                    'glass-surface rounded-2xl p-3.5',
+                    'glass-surface relative overflow-hidden rounded-2xl p-3.5',
                     isHighlighted && 'ring-2 ring-[var(--focus-ring)]',
                   )}
                 >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 w-[3px]"
+                    style={{ backgroundColor: accent }}
+                  />
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <EditableUnitName

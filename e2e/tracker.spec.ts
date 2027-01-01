@@ -186,6 +186,16 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
     await page.evaluate(() => window.innerWidth),
   )
 
+  await page.goto('/profile', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { name: 'Profile details' })).toBeVisible()
+  await page.getByLabel('Display name').fill('Touzeeh')
+  await tapOrClick(page, page.getByRole('button', { name: 'Save profile' }), isMobile)
+  await expect(page.getByText(/Profile saved/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Touzeeh' })).toBeVisible()
+  expect((await page.evaluate(() => document.documentElement.scrollWidth))).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  )
+
   await page.goto('/data', { waitUntil: 'networkidle' })
   await expect(page.getByRole('heading', { name: 'Data & Timetable' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Account & cloud sync' })).toBeVisible()

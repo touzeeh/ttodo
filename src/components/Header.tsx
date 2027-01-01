@@ -1,12 +1,15 @@
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react'
 import { User } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { getProfileInitials } from '../lib/profile'
 
-export type ActiveNavRoute = 'home' | 'progress' | 'data' | 'subject' | 'auth'
+export type ActiveNavRoute = 'home' | 'progress' | 'data' | 'subject' | 'profile' | 'auth'
 
 interface HeaderProps {
   activeRoute: ActiveNavRoute
   userEmail?: string | null
+  displayName?: string
+  avatarAccent?: string
   cloudStatus?: 'idle' | 'syncing' | 'synced' | 'error'
   onNavigate: (path: string) => void
 }
@@ -14,6 +17,8 @@ interface HeaderProps {
 export function Header({
   activeRoute,
   userEmail,
+  displayName = '',
+  avatarAccent = '#111318',
   cloudStatus = 'idle',
   onNavigate,
 }: HeaderProps) {
@@ -43,6 +48,10 @@ export function Header({
         : cloudStatus === 'synced'
           ? 'bg-emerald-500'
           : ''
+
+  const shortName = displayName.trim() || userEmail?.split('@')[0] || 'Profile'
+  const initials = getProfileInitials(displayName, userEmail ?? null)
+  const isProfileActive = activeRoute === 'profile'
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/86 backdrop-blur-md">
@@ -107,29 +116,51 @@ export function Header({
           type="button"
           whileHover={prefersReducedMotion ? undefined : { y: -1 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-          onClick={() => onNavigate(userEmail ? '/data' : '/login')}
-          aria-label={userEmail ? `Account: ${userEmail}` : 'Sign in'}
+          onClick={() => onNavigate(userEmail ? '/profile' : '/login')}
+          aria-label={userEmail ? `Profile: ${shortName}` : 'Sign in'}
           title={
             userEmail
-              ? `${userEmail} (${cloudStatus === 'synced' ? 'Synced' : cloudStatus === 'syncing' ? 'Syncing...' : cloudStatus === 'error' ? 'Sync error' : 'Connected'})`
+              ? `${shortName} (${cloudStatus === 'synced' ? 'Synced' : cloudStatus === 'syncing' ? 'Syncing...' : cloudStatus === 'error' ? 'Sync error' : 'Connected'})`
               : 'Sign in to sync across devices'
           }
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs font-medium text-ink shadow-[0_1px_2px_rgba(17,19,24,0.04)] transition-colors hover:border-line-strong hover:bg-surface-subtle"
-        >
-          {userEmail && syncDotClass && (
-            <span
-              aria-hidden="true"
-              className={cn('size-1.5 shrink-0 rounded-full', syncDotClass)}
-            />
+          className={cn(
+            'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-2 text-xs font-medium shadow-[0_1px_2px_rgba(17,19,24,0.04)] transition-colors sm:px-2.5',
+            isProfileActive
+              ? 'border-ink bg-ink text-white'
+              : 'border-line bg-white text-ink hover:border-line-strong hover:bg-surface-subtle',
           )}
-          <User className="size-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">
-            {userEmail ? userEmail.split('@')[0] : 'Sign in'}
-          </span>
+        >
+          {userEmail ? (
+            <>
+              <span
+                style={{ backgroundColor: isProfileActive ? '#FFFFFF' : avatarAccent, color: isProfileActive ? '#111318' : '#FFFFFF' }}
+                className="relative flex size-6 items-center justify-center rounded-lg font-display text-[10px] font-semibold"
+                aria-hidden="true"
+              >
+                {initials}
+                {syncDotClass && (
+                  <span
+                    className={cn(
+                      'absolute -bottom-0.5 -right-0.5 size-2 rounded-full ring-2',
+                      isProfileActive ? 'ring-ink' : 'ring-white',
+                      syncDotClass,
+                    )}
+                  />
+                )}
+              </span>
+              <span className="hidden max-w-[96px] truncate sm:inline">
+                {shortName}
+              </span>
+            </>
+          ) : (
+            <>
+              <User className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in</span>
+            </>
+          )}
         </motion.button>
       </div>
 
-      {/* Ultra-crisp scroll-linked reading indicator */}
       {!prefersReducedMotion && (
         <motion.div
           aria-hidden="true"
