@@ -497,7 +497,9 @@ export function SubjectView({ subjectId, today, nowMs, onBack }: SubjectViewProp
                     suffix="%"
                     className="font-numeric text-2xl font-semibold leading-none text-ink"
                   />
-                  <span className="text-xs text-ink-muted">ready</span>
+                  <span className="text-xs text-ink-muted">
+                    ready · {progress.examReadyDone}/{progress.examReadyTotal} done
+                  </span>
                 </div>
 
                 <div

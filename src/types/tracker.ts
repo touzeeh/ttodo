@@ -92,7 +92,9 @@ export const EXAM_READY_COLUMNS: readonly TickColumn[] = [
   'studied',
   'r1',
   'r2',
-  'pyqs',
+  'r3',
+  'r4',
+  'r5',
 ] as const
 
 export const TICK_COLUMN_LABELS: Record<TickColumn, string> = {

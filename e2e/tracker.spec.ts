@@ -56,7 +56,7 @@ test('fresh install, Today next-step + Undo, Subject table/phone blocks, export/
   expect(stats.lastBackupAt).toBeNull()
 
   await expect(page).toHaveTitle('T TO DO')
-  await expect(page.getByLabel('24%')).toBeVisible()
+  await expect(page.getByLabel('16%')).toBeVisible()
   await expect(page.getByText('41 of 50 units studied')).toBeVisible()
   // Redundant Today section removed in favor of the unified Revise Now dock
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)

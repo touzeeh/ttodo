@@ -95,7 +95,7 @@ describe('dates & IST local boundary', () => {
 })
 
 describe('seed data, unlock rules, percentages, and priorities', () => {
-  it('matches exact starting data counts (41 studied, 48 ticks, 24% exam ready, 14% mastery)', () => {
+  it('matches exact starting data counts (41 studied, 48 ticks, 16% ready across 6 visible stages, 14% mastery)', () => {
     const seed = createInitialSeedData('light')
     const overall = getOverallProgress(seed.subjects)
     const sem3 = getSemesterProgress(seed.subjects, 3)
@@ -104,29 +104,86 @@ describe('seed data, unlock rules, percentages, and priorities', () => {
     expect(seed.subjects).toHaveLength(10)
     expect(overall.unitCount).toBe(50)
     expect(overall.studiedUnits).toBe(41)
+    expect(overall.examReadyTotal).toBe(300)
+    expect(overall.examReadyDone).toBe(48)
+    expect(overall.examReadyPercent).toBe(16)
     expect(overall.masteryDone).toBe(48)
-    expect(overall.examReadyPercent).toBe(24)
     expect(overall.masteryPercent).toBe(14)
     expect(sem3.studiedUnits).toBe(16)
+    expect(sem3.examReadyPercent).toBe(11)
     expect(sem2.studiedUnits).toBe(25)
+    expect(sem2.examReadyPercent).toBe(21)
 
     const byId = Object.fromEntries(seed.subjects.map((s) => [s.id, s]))
-    expect(getSubjectProgress(byId['data-structures']).examReadyPercent).toBe(10)
-    expect(getSubjectProgress(byId['discrete-maths']).examReadyPercent).toBe(15)
-    expect(getSubjectProgress(byId['oopm']).examReadyPercent).toBe(25)
-    expect(getSubjectProgress(byId['digital-system']).examReadyPercent).toBe(5)
-    expect(getSubjectProgress(byId['eees']).examReadyPercent).toBe(25)
-    expect(getSubjectProgress(byId['bcem']).examReadyPercent).toBe(25)
-    expect(getSubjectProgress(byId['maths-2']).examReadyPercent).toBe(35)
-    expect(getSubjectProgress(byId['engineering-physics']).examReadyPercent).toBe(50)
+    expect(getSubjectProgress(byId['data-structures']).examReadyPercent).toBe(7)
+    expect(getSubjectProgress(byId['discrete-maths']).examReadyPercent).toBe(10)
+    expect(getSubjectProgress(byId['oopm']).examReadyPercent).toBe(17)
+    expect(getSubjectProgress(byId['digital-system']).examReadyPercent).toBe(3)
+    expect(getSubjectProgress(byId['eees']).examReadyPercent).toBe(17)
+    expect(getSubjectProgress(byId['bcem']).examReadyPercent).toBe(17)
+    expect(getSubjectProgress(byId['maths-2']).examReadyPercent).toBe(23)
+    expect(getSubjectProgress(byId['engineering-physics']).examReadyPercent).toBe(33)
     expect(getSubjectProgress(byId['engineering-physics']).masteryPercent).toBe(29)
-    expect(getSubjectProgress(byId['bme']).examReadyPercent).toBe(25)
-    expect(getSubjectProgress(byId['bce']).examReadyPercent).toBe(25)
+    expect(getSubjectProgress(byId['bme']).examReadyPercent).toBe(17)
+    expect(getSubjectProgress(byId['bce']).examReadyPercent).toBe(17)
     expect(byId['bce'].units.every((u) => u.confidence === 'strong')).toBe(true)
     expect(byId['bcem'].units[0].lastTouched).toBe('2026-07-15')
     expect(byId['maths-2'].units[0].lastTouched).toBe('2026-12-15')
     expect(byId['maths-2'].units[2].lastTouched).toBe('2026-07-15')
     expect(byId['engineering-physics'].units[0].lastTouched).toBe('2026-12-05')
+  })
+
+  it('reaches exact 100% only when Studied + R1–R5 are all complete and never rounds 299/300 to 100%', () => {
+    const seed = createInitialSeedData('light')
+    const ds = seed.subjects[0]
+    // Complete all 6 visible stages (Studied + R1..R5, pyqs stays false) on 1 unit => 17,33,50,67,83,100
+    const singleUnit = {
+      ...ds.units[0],
+      studied: false,
+      r1: false,
+      r2: false,
+      r3: false,
+      r4: false,
+      r5: false,
+      pyqs: false,
+    }
+    const dsSingle = { ...ds, units: [singleUnit] }
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(0)
+    singleUnit.studied = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(17)
+    singleUnit.r1 = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(33)
+    singleUnit.r2 = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(50)
+    singleUnit.r3 = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(67)
+    singleUnit.r4 = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(83)
+    singleUnit.r5 = true
+    expect(getSubjectProgress(dsSingle).examReadyPercent).toBe(100)
+
+    // Complete all 50 units (300/300) => 100%, with 1 single R5 missing (299/300) => 99% (never fake 100%)
+    const allComplete = seed.subjects.map((s) => ({
+      ...s,
+      units: s.units.map((u) => ({
+        ...u,
+        studied: true,
+        r1: true,
+        r2: true,
+        r3: true,
+        r4: true,
+        r5: true,
+        pyqs: false,
+      })),
+    }))
+    expect(getOverallProgress(allComplete).examReadyPercent).toBe(100)
+    expect(getSubjectProgress(allComplete[0]).examReadyPercent).toBe(100)
+
+    allComplete[9].units[4].r5 = false
+    const almostDone = getOverallProgress(allComplete)
+    expect(almostDone.examReadyDone).toBe(299)
+    expect(almostDone.examReadyTotal).toBe(300)
+    expect(almostDone.examReadyPercent).toBe(99)
   })
 
   it('handles 0-unit subjects without NaN', () => {

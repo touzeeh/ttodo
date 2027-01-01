@@ -539,14 +539,15 @@ export function getReadinessForecast(
           }
         }
       }
-      if (unit.pyqs && unit.pyqsTimestamp && unit.pyqsTimestamp >= sevenDaysAgoMs) {
-        recentTicks += 1
-      }
     }
   }
 
   const currentReadyPercent =
-    totalReady === 0 ? 0 : Math.round((doneReady / totalReady) * 100)
+    totalReady === 0 || doneReady <= 0
+      ? 0
+      : doneReady >= totalReady
+        ? 100
+        : Math.min(99, Math.round((doneReady / totalReady) * 100))
   const remainingReadyTicks = Math.max(0, totalReady - doneReady)
   const daysLeft = Math.max(1, daysBetween(todayIso, targetExamDate))
   const recentRevisionsPerDay = recentTicks / 7
@@ -556,7 +557,11 @@ export function getReadinessForecast(
     doneReady + recentRevisionsPerDay * daysLeft,
   )
   const projectedReadyPercent =
-    totalReady === 0 ? 0 : Math.round((projectedDone / totalReady) * 100)
+    totalReady === 0 || projectedDone <= 0
+      ? 0
+      : projectedDone >= totalReady
+        ? 100
+        : Math.min(99, Math.round((projectedDone / totalReady) * 100))
   const revisionsPerDayFor100 =
     remainingReadyTicks === 0
       ? 0

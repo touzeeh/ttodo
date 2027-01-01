@@ -122,6 +122,13 @@ export function countUnitMastery(unit: UnitRecord): number {
   return done
 }
 
+function computeCompletionPercent(done: number, total: number): number {
+  if (total <= 0 || done <= 0) return 0
+  if (done >= total) return 100
+  // Never display 100% when at least one revision stage is still incomplete (e.g. 299/300).
+  return Math.min(99, Math.round((done / total) * 100))
+}
+
 export function computeUnitsProgress(units: readonly UnitRecord[]): ProgressStats {
   const unitCount = units.length
   const examReadyTotal = unitCount * EXAM_READY_COLUMNS.length
@@ -144,12 +151,10 @@ export function computeUnitsProgress(units: readonly UnitRecord[]): ProgressStat
   return {
     examReadyDone,
     examReadyTotal,
-    examReadyPercent:
-      examReadyTotal === 0 ? 0 : Math.round((examReadyDone / examReadyTotal) * 100),
+    examReadyPercent: computeCompletionPercent(examReadyDone, examReadyTotal),
     masteryDone,
     masteryTotal,
-    masteryPercent:
-      masteryTotal === 0 ? 0 : Math.round((masteryDone / masteryTotal) * 100),
+    masteryPercent: computeCompletionPercent(masteryDone, masteryTotal),
     unitCount,
     studiedUnits,
   }

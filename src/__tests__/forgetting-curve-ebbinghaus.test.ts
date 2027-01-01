@@ -144,7 +144,7 @@ describe('Ebbinghaus forgetting curve engine', () => {
 
     const now = Date.UTC(2026, 11, 29, 12, 0, 0)
     const forecast = getReadinessForecast(migrated.value.subjects, '2027-01-15', '2026-12-29', now)
-    expect(forecast.currentReadyPercent).toBe(24)
+    expect(forecast.currentReadyPercent).toBe(16)
     expect(forecast.revisionsPerDayFor100).toBeGreaterThan(0)
 
     const heatmap = getStudyHeatmapData(migrated.value.subjects, '2026-12-29', 12)
