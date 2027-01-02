@@ -166,23 +166,22 @@ export function FocusTimerModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="hud hud-flag scan relative z-10 w-full max-w-[420px] p-6"
+            className="panel relative z-10 w-full max-w-[420px] p-6"
           >
-            <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="label-flag">Execution Sprint</p>
-                <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-                  Focus Timer<span className="text-[#fd9432]">.</span>
+                <h2 className="font-display text-xl font-bold text-[#e6f0ea]">
+                  Focus timer
                 </h2>
-                <p className="mt-0.5 font-mono text-[11px] text-[#90a299]">
-                  log completed focus straight to your curve
+                <p className="mt-0.5 font-mono text-xs text-[#90a299]">
+                  Log completed focus straight to your curve
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close focus timer"
-                className="btn-press inline-flex size-10 shrink-0 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#fd9432] hover:text-[#fd9432]"
+                className="btn-press inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#1f2b25] bg-[#151f1a] text-[#90a299] hover:text-[#e6f0ea]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

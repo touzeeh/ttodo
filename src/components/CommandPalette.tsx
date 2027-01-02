@@ -289,9 +289,9 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="hud hud-neon scan relative z-10 w-full max-w-lg overflow-hidden"
+            className="panel relative z-10 w-full max-w-lg overflow-hidden"
           >
-            <div className="relative z-10 flex items-center gap-3 border-b border-[#223029] bg-[#080c0a] px-4">
+            <div className="relative z-10 flex items-center gap-3 border-b border-[#1f2b25] bg-[#0a100d] px-4">
               <span className="font-mono text-sm font-bold text-[#fd9432]" aria-hidden="true">
                 &gt;_
               </span>

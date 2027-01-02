@@ -66,15 +66,14 @@ export function RecoveryView({ error }: RecoveryViewProps) {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="hud hud-flag scan p-6 sm:p-8"
+        className="panel p-6 sm:p-8"
       >
-        <div className="relative z-10 flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center border border-[#fd9432]/60 bg-[#080c0a] text-[#fd9432]">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-[#2d3f36] bg-[#0a100d] text-[#fd9432]">
             <ShieldAlert className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="label-flag">Recovery Protocol</p>
-            <h1 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.04em] text-[#e6f0ea] text-balance">
+            <h1 className="font-display text-2xl font-bold text-[#e6f0ea] text-balance">
               Saved data could not be loaded
             </h1>
             <p className="mt-2 font-mono text-xs leading-relaxed text-[#90a299] text-pretty">

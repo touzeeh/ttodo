@@ -212,23 +212,23 @@ export function UnitCurveModal({
                 ? { duration: 0 }
                 : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
             }
-            className="hud hud-neon scan subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[680px] overflow-y-auto p-5 sm:p-6"
+            className="panel subtle-scroll relative z-10 max-h-[92dvh] w-full max-w-[660px] overflow-y-auto p-5 sm:p-6"
           >
-            {/* Tactical Header */}
-            <div className="relative z-10 flex items-start justify-between gap-4">
+            {/* Clean Header */}
+            <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="label">
-                  {subjectName} · Forgetting Curve
+                <p className="font-mono text-xs text-[#90a299]">
+                  {subjectName} · Forgetting curve
                 </p>
-                <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-                  {unit.name}<span className="text-[#3dfc8a]">.</span>
+                <h2 className="mt-0.5 font-display text-2xl font-bold text-[#e6f0ea]">
+                  {unit.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={handleClose}
                 aria-label="Close forgetting curve"
-                className="btn-press inline-flex size-10 shrink-0 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
+                className="btn-press inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#1f2b25] bg-[#151f1a] text-[#90a299] hover:text-[#e6f0ea]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -273,7 +273,7 @@ export function UnitCurveModal({
               <>
                 {/* 4 Tactical Stat Tiles */}
                 <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                  <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3">
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Retention</span>
                     <p className="mt-1 font-mono text-xl font-bold leading-none text-[#3dfc8a] tabular-nums">
                       {retentionText}
@@ -285,7 +285,7 @@ export function UnitCurveModal({
                     </span>
                   </div>
 
-                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                  <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3">
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Status</span>
                     <p className="mt-1 flex items-center gap-1.5 font-display text-sm font-bold uppercase leading-tight text-[#e6f0ea]">
                       <span
@@ -300,7 +300,7 @@ export function UnitCurveModal({
                     </span>
                   </div>
 
-                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                  <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3">
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Stability</span>
                     <p className="mt-1 font-mono text-xl font-bold leading-none text-[#fd9432] tabular-nums">
                       {curve.stabilityDays.toFixed(1)}d
@@ -310,7 +310,7 @@ export function UnitCurveModal({
                     </span>
                   </div>
 
-                  <div className="border border-[#223029] bg-[#080c0a] p-3">
+                  <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3">
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">Crosses 60%</span>
                     <p className="mt-1 font-mono text-xs font-semibold leading-snug text-[#e6f0ea] tabular-nums">
                       {nextDisplay?.projectedLabel ?? '—'}
@@ -328,7 +328,7 @@ export function UnitCurveModal({
                 </div>
 
                 {/* Tactical Sawtooth Chart */}
-                <div className="relative z-10 mt-4 border border-[#223029] bg-[#080c0a] p-3">
+                <div className="relative z-10 mt-4 rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-[#90a299]">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center gap-1.5">
@@ -552,7 +552,7 @@ export function UnitCurveModal({
                 </div>
 
                 {/* Collapsible Revision History with Edit & Delete */}
-                <div className="relative z-10 mt-3 overflow-hidden border border-[#223029] bg-[#080c0a]">
+                <div className="relative z-10 mt-3 overflow-hidden rounded-lg border border-[#1f2b25] bg-[#0a100d]">
                   <button
                     type="button"
                     onClick={() => {

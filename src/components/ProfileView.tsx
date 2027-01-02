@@ -187,7 +187,7 @@ export function ProfileView({
                 backgroundColor: profile.avatarAccent,
                 color: isDarkTextOnBadge ? '#060907' : '#e6f0ea',
               }}
-              className="hud hud-xs flex size-16 shrink-0 items-center justify-center font-mono text-2xl font-bold sm:size-[72px]"
+              className="brand-mark flex size-16 shrink-0 items-center justify-center font-mono text-2xl font-bold sm:size-[72px]"
               aria-hidden="true"
             >
               <span
@@ -199,8 +199,7 @@ export function ProfileView({
             </motion.div>
 
             <div className="min-w-0">
-              <p className="label">Operator Profile</p>
-              <h1 className="mt-1 truncate font-display text-2xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-3xl">
+              <h1 className="truncate font-display text-2xl font-bold text-[#e6f0ea] sm:text-3xl">
                 {profile.displayName.trim() || (userEmail ? userEmail.split('@')[0] : 'Student profile')}
               </h1>
               <p className="mt-0.5 truncate font-mono text-xs text-[#90a299]">
@@ -249,9 +248,9 @@ export function ProfileView({
 
         {/* Live Study KPI Row */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
-              <span><span className="mr-1 text-[#fd9432]">01</span>Ready</span>
+          <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3.5">
+            <div className="flex items-center justify-between font-mono text-xs text-[#90a299]">
+              <span>Exam ready</span>
               <Trophy className="size-3.5 text-[#3dfc8a]" aria-hidden="true" />
             </div>
             <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#3dfc8a]">
@@ -262,9 +261,9 @@ export function ProfileView({
             </span>
           </div>
 
-          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
-              <span><span className="mr-1 text-[#fd9432]">02</span>Studied</span>
+          <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3.5">
+            <div className="flex items-center justify-between font-mono text-xs text-[#90a299]">
+              <span>Units studied</span>
               <GraduationCap className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
             <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#e6f0ea]">
@@ -276,9 +275,9 @@ export function ProfileView({
             </span>
           </div>
 
-          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
-              <span><span className="mr-1 text-[#fd9432]">03</span>Streak</span>
+          <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3.5">
+            <div className="flex items-center justify-between font-mono text-xs text-[#90a299]">
+              <span>Streak</span>
               <Flame className="size-3.5 text-[#fd9432]" aria-hidden="true" />
             </div>
             <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#fd9432]">
@@ -290,9 +289,9 @@ export function ProfileView({
             </span>
           </div>
 
-          <div className="border border-[#223029] bg-[#080c0a] p-3.5">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#90a299]">
-              <span><span className="mr-1 text-[#fd9432]">04</span>Focus</span>
+          <div className="rounded-lg border border-[#1f2b25] bg-[#0a100d] p-3.5">
+            <div className="flex items-center justify-between font-mono text-xs text-[#90a299]">
+              <span>Focus</span>
               <Timer className="size-3.5 text-[#90a299]" aria-hidden="true" />
             </div>
             <p className="mt-1.5 font-mono text-2xl font-bold leading-none text-[#e6f0ea]">
@@ -313,10 +312,9 @@ export function ProfileView({
           onSubmit={handleSaveProfile}
           className="hud space-y-5 p-5 sm:p-6 lg:col-span-7"
         >
-          <div className="border-b border-[#223029] pb-3.5">
-            <p className="label">Identity</p>
-            <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-              Profile Details
+          <div className="border-b border-[#1f2b25] pb-3.5">
+            <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+              Profile details
             </h2>
             <p className="mt-0.5 font-mono text-xs text-[#90a299]">
               Personalize your tracker header, exam context, and avatar badge.
@@ -473,9 +471,8 @@ export function ProfileView({
         {/* Right column: Daily goal + Account & Security */}
         <div className="space-y-6 lg:col-span-5">
           <section className="hud p-5 sm:p-6">
-            <p className="label-flag">Quota</p>
-            <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-              Daily Target
+            <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+              Daily target
             </h2>
             <p className="mt-1 font-mono text-xs text-[#90a299]">
               Choose how many unit revisions you aim to finish each day.
@@ -513,9 +510,8 @@ export function ProfileView({
           </section>
 
           <section className="hud p-5 sm:p-6">
-            <p className="label">Security</p>
-            <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-              Account &amp; Access
+            <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+              Account &amp; access
             </h2>
 
             {userEmail ? (

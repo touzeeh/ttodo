@@ -284,22 +284,21 @@ export function DataView({
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+    <div className="mx-auto max-w-[1120px] space-y-6 px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8">
       {/* Header Card */}
-      <section className="hud hud-neon p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <section className="panel p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="label">Storage · Sync · Timetable</p>
-            <h1 className="mt-1 font-display text-3xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea] sm:text-4xl">
-              Data<span className="text-[#3dfc8a]">.</span>
+            <h1 className="font-display text-2xl font-bold text-[#e6f0ea] sm:text-3xl">
+              Data
             </h1>
             <p className="mt-1 font-mono text-xs text-[#90a299]">
-              Autosave, cloud sync, recovery snapshots, exam timetable, and exports.
+              Autosave, cloud sync, exam timetable, and backups.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-            <span className="inline-flex items-center gap-1.5 border border-[#223029] bg-[#080c0a] px-2.5 py-1.5 font-semibold text-[#e6f0ea]">
-              <Database className="size-3.5 text-[#fd9432]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#1f2b25] bg-[#0a100d] px-2.5 py-1.5 text-[#90a299]">
+              <Database className="size-3.5" aria-hidden="true" />
               Schema v{SCHEMA_VERSION}
             </span>
             {saveError ? (
@@ -321,9 +320,8 @@ export function DataView({
       <section className="hud p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="label">Supabase Sync</p>
-            <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-              Account &amp; Cloud Sync
+            <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+              Account &amp; cloud sync
             </h2>
             <p className="mt-0.5 font-mono text-xs text-[#90a299]">
               {userEmail
@@ -586,12 +584,12 @@ export function DataView({
       {/* Preferences + Default First Exam Date */}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="hud p-5 sm:p-6">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-[#3dfc8a]" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-              Preferences
-            </h2>
-          </div>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="size-4 text-[#90a299]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+                Preferences
+              </h2>
+            </div>
           <div className="mt-4 flex flex-wrap items-center gap-5">
             <div>
               <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#90a299]">
@@ -654,9 +652,9 @@ export function DataView({
         <section className="hud p-5 sm:p-6">
           <label
             htmlFor={firstExamInputId}
-            className="block font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]"
+            className="block font-display text-lg font-semibold text-[#e6f0ea]"
           >
-            Default First Exam Date
+            Default first exam date
           </label>
           <p className="mt-1 font-mono text-xs text-[#90a299]">
             Used for countdown and urgency until individual subject dates are set.
@@ -680,10 +678,9 @@ export function DataView({
 
       {/* Exam Timetable */}
       <section className="hud p-5 sm:p-6">
-        <div className="border-b border-[#223029] pb-3.5">
-          <p className="label">Schedule Matrix</p>
-          <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-            Exam Timetable
+        <div className="border-b border-[#1f2b25] pb-3.5">
+          <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+            Exam timetable
           </h2>
           <p className="mt-0.5 font-mono text-xs text-[#90a299]">
             Set exam dates for all 10 subjects in one place. Switching a subject off removes
@@ -697,7 +694,7 @@ export function DataView({
             return (
               <li
                 key={subject.id}
-                className="flex flex-wrap items-center justify-between gap-3 border border-[#223029] bg-[#080c0a] px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1f2b25] bg-[#0a100d] px-3.5 py-3"
               >
                 <div className="flex min-w-[140px] items-center gap-2.5">
                   <span
@@ -706,11 +703,11 @@ export function DataView({
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="font-display text-sm font-bold uppercase tracking-[0.04em] leading-tight text-[#e6f0ea]">
+                    <p className="font-display text-sm font-semibold leading-tight text-[#e6f0ea]">
                       {subject.name}
                     </p>
-                    <p className="font-mono text-[10px] text-[#90a299]">
-                      SEMESTER {subject.semester}
+                    <p className="font-mono text-[11px] text-[#90a299]">
+                      Semester {subject.semester}
                     </p>
                   </div>
                 </div>
@@ -728,10 +725,10 @@ export function DataView({
                     aria-label={`${subject.name} in end-sems`}
                     onClick={() => setSubjectInEndSems(subject.id, !subject.inEndSems)}
                     className={cn(
-                      'btn-press min-h-[38px] border px-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors',
+                      'btn-press min-h-[38px] rounded-md border px-2.5 font-mono text-xs font-medium transition-colors',
                       subject.inEndSems
-                        ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#060907]'
-                        : 'border-[#223029] bg-[#0d1412] text-[#90a299] hover:text-[#e6f0ea]',
+                        ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#070b09]'
+                        : 'border-[#1f2b25] bg-[#0f1613] text-[#90a299] hover:text-[#e6f0ea]',
                     )}
                   >
                     {subject.inEndSems ? 'Active' : 'Off'}
@@ -746,8 +743,7 @@ export function DataView({
       {/* Export & Import Bento */}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="hud p-5 sm:p-6">
-          <p className="label">Backup</p>
-          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+          <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
             Export &amp; Print
           </h2>
           <p className="mt-1 font-mono text-xs text-[#90a299]">
@@ -787,9 +783,8 @@ export function DataView({
         </section>
 
         <section className="hud p-5 sm:p-6">
-          <p className="label-flag">Restore</p>
-          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-            Import Backup
+          <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+            Import backup
           </h2>
           <p className="mt-1 font-mono text-xs text-[#90a299]">
             Strictly validates the JSON file before replacing anything currently saved.
@@ -877,11 +872,8 @@ export function DataView({
       {/* Danger Zone: Reset All */}
       <section className="hud hud-danger flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#ff6b76]">
-            Destructive Action
-          </p>
-          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-            Reset All
+          <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+            Reset all
           </h2>
           <p className="mt-0.5 font-mono text-xs text-[#90a299]">
             Clears every tick, note, date, and custom unit back to 0%. Requires typing{' '}

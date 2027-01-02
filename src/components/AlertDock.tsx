@@ -63,18 +63,11 @@ function QueueRow({
         >
           <div className="flex items-center gap-2">
             <span
-              className="relative flex size-2.5 shrink-0 items-center justify-center"
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: dotColor }}
               aria-hidden="true"
-            >
-              {isCritical && !prefersReducedMotion && (
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#ff4d5a]/75" />
-              )}
-              <span
-                className="relative size-2 rounded-full"
-                style={{ backgroundColor: dotColor }}
-              />
-            </span>
-            <span className="truncate font-display text-sm font-bold uppercase tracking-[0.04em] text-[#e6f0ea] group-hover:text-[#3dfc8a]">
+            />
+            <span className="truncate font-display text-sm font-semibold text-[#e6f0ea] group-hover:text-[#3dfc8a]">
               {item.subjectName} · {item.unitName}
             </span>
           </div>
@@ -101,22 +94,22 @@ function QueueRow({
         <button
           type="button"
           onClick={onJump}
-          className="btn-press inline-flex min-h-[36px] items-center font-mono text-[11px] font-semibold uppercase tracking-wider text-[#90a299] hover:text-[#3dfc8a]"
+          className="btn-press inline-flex min-h-[36px] items-center font-mono text-xs text-[#90a299] hover:text-[#3dfc8a]"
         >
-          [View curve]
+          View curve
         </button>
 
-        <div className="inline-flex shrink-0 items-stretch">
+        <div className="inline-flex shrink-0 items-stretch gap-1">
           <MagneticButton
-            pull={3}
+            pull={2}
             onClick={(e) => {
               burstConfettiFromElement(e.currentTarget, accent)
               playCelebrateChord()
               onRevise()
             }}
-            className="btn-primary min-h-[36px] px-3 py-1.5 text-[11px]"
+            className="btn-ghost min-h-[36px] px-3 py-1.5 text-xs"
           >
-            <Check className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+            <Check className="size-3.5 text-[#3dfc8a]" strokeWidth={2.2} aria-hidden="true" />
             <span>Revise Done</span>
           </MagneticButton>
 
@@ -127,7 +120,7 @@ function QueueRow({
             aria-expanded={pickerOpen}
             aria-haspopup="dialog"
             title="Log exact date & time"
-            className="btn-press ml-1 inline-flex min-h-[36px] w-8 items-center justify-center border border-[#385046] bg-[#080c0a] text-[#3dfc8a] hover:border-[#3dfc8a]"
+            className="btn-press inline-flex size-[36px] items-center justify-center rounded-lg border border-[#26352e] bg-[#151f1a] text-[#90a299] hover:border-[#385046] hover:text-[#e6f0ea]"
           >
             <ChevronDown
               className={`size-3.5 transition-transform duration-150 ${pickerOpen ? 'rotate-180' : ''}`}
@@ -220,25 +213,23 @@ export function AlertDock({
                 ? { duration: 0 }
                 : { type: 'spring', stiffness: 360, damping: 36 }
             }
-            className="relative z-10 flex h-full w-full max-w-[400px] flex-col border-l border-[#3dfc8a]/55 bg-[#0d1412]"
+            className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-l border-[#1f2b25] bg-[#0f1613]"
           >
-            <div className="shrink-0 border-b border-[#223029] px-5 pb-4 pt-4">
+            <div className="shrink-0 border-b border-[#1f2b25] px-5 pb-4 pt-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="label">Priority Dispatch</p>
-                  <h2 className="mt-1 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
-                    Revise Queue
+                  <h2 className="font-display text-lg font-semibold text-[#e6f0ea]">
+                    Revise queue
                   </h2>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#90a299] tabular-nums">
-                    <span className="text-[#ff6b76]">{criticalCount}</span> below 60%
-                    retention · sorted by urgency
+                  <p className="mt-0.5 font-mono text-xs text-[#90a299] tabular-nums">
+                    {criticalCount} below 60% retention
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close revise queue"
-                  className="btn-press inline-flex size-10 items-center justify-center border border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#3dfc8a] hover:text-[#3dfc8a]"
+                  className="btn-press inline-flex size-9 items-center justify-center rounded-lg border border-[#1f2b25] bg-[#151f1a] text-[#90a299] hover:text-[#e6f0ea]"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
@@ -275,10 +266,10 @@ export function AlertDock({
                       key={String(opt)}
                       type="button"
                       onClick={() => setSemFilter(opt)}
-                      className={`btn-press min-h-[32px] border px-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+                      className={`btn-press min-h-[32px] rounded-md border px-2.5 font-mono text-xs font-medium transition-colors ${
                         active
-                          ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#060907]'
-                          : 'border-[#223029] bg-[#080c0a] text-[#90a299] hover:border-[#3dfc8a]/60 hover:text-[#e6f0ea]'
+                          ? 'border-[#3dfc8a] bg-[#3dfc8a] text-[#070b09]'
+                          : 'border-[#1f2b25] bg-[#0a100d] text-[#90a299] hover:text-[#e6f0ea]'
                       }`}
                     >
                       {opt === 'all' ? 'All' : `Sem ${opt}`}

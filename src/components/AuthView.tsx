@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, CheckCircle2, Cloud, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { cn } from '../lib/cn'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
@@ -235,15 +235,14 @@ export function AuthView({
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="hud hud-neon scan p-6 sm:p-7"
+        className="panel p-6 sm:p-7"
       >
         <div className="relative z-10 flex items-center gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center border border-[#3dfc8a]/60 bg-[#080c0a] text-[#3dfc8a]">
-            <Cloud className="size-4" aria-hidden="true" />
+          <span className="brand-mark inline-flex size-9 shrink-0 items-center justify-center font-mono text-sm font-bold" aria-hidden="true">
+            T
           </span>
           <div>
-            <p className="label">Auth Protocol</p>
-            <h1 className="mt-0.5 font-display text-xl font-bold uppercase tracking-[0.06em] text-[#e6f0ea]">
+            <h1 className="font-display text-xl font-bold text-[#e6f0ea]">
               {mode === 'login'
                 ? 'Sign in to T TO DO'
                 : mode === 'signup'
@@ -252,14 +251,13 @@ export function AuthView({
                     ? 'Set new password'
                     : 'Reset password'}
             </h1>
+            <p className="font-mono text-xs text-[#90a299]">
+              {mode === 'recovery'
+                ? 'Enter a new password for your synced account.'
+                : 'Sign in once to sync your progress across devices.'}
+            </p>
           </div>
         </div>
-
-        <p className="relative z-10 mt-2 font-mono text-xs text-[#90a299]">
-          {mode === 'recovery'
-            ? 'Enter a new password for your synced account.'
-            : 'Sign in once on any browser to sync all your progress.'}
-        </p>
 
         {/* Mode switcher */}
         {(mode === 'login' || mode === 'signup') && (
